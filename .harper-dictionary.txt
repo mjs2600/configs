@@ -1,0 +1,5 @@
+Atuin
+Lazygit
+mise
+Spacemacs
+Zsh

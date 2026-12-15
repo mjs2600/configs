@@ -1,66 +1,71 @@
-# Grooming commands for this dotfiles bonsai.
-# (Bootstrap a fresh machine with `./setup.py` — `just` itself isn't
-# guaranteed to exist before then.)
-#
-#   just              # list recipes
-#   just tend         # update everything in place
-#   just edit         # fuzzy-pick a config file in $EDITOR
-#   just doctor       # show versions of key tools
-#   just links        # refresh symlinks
+# Bootstrap with ./setup.py. Daily commands work from anywhere in this checkout.
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+set positional-arguments
 
-set shell := ["bash", "-c"]
-
-# List available recipes
 default:
     @just --list --unsorted
 
-# Refresh symlinks
+# Inspect links and report tool paths without installing anything.
+doctor:
+    @python3 -B setup.py --check
+    @./scripts/gen_aliases.py --check
+
+# Link missing configs. Conflicts are left untouched.
 links:
     ./setup.py --links
 
-# Update every managed surface in one go
-tend: links gen-aliases brew-update mise-update nvim-update tmux-update fish-update
-    @echo "🌿 Tended."
+# Restore the configured tools, aliases and plugins.
+sync:
+    ./setup.py --sync
 
-# Regenerate aliases.fish and aliases.sh from aliases.toml
+# Deliberately refresh the locks and upgrade managed tools and plugins.
+update:
+    ./setup.py --update
+
+# Also upgrade Homebrew Core packages and casks on macOS.
+tend: update brew-update
+
 gen-aliases:
-    @./scripts/gen_aliases.py
+    ./scripts/gen_aliases.py
 
-brew-update:
-    @command -v brew >/dev/null && brew bundle --file=Brewfile && brew upgrade || true
+# Check prose and source comments with Harper.
+prose *files="README.md":
+    harper-cli lint --user-dict-path .harper-dictionary.txt --format compact "$@"
 
-mise-update:
-    @command -v mise >/dev/null && mise upgrade || true
+# Run offline checks with temporary home directories.
+test:
+    python3 -m unittest discover -s tests -v
+    ./scripts/gen_aliases.py --check
 
-nvim-update:
-    @command -v nvim >/dev/null && nvim --headless "+Lazy! sync" +qa || true
-
-tmux-update:
-    @if [ -x tpm/bin/update_plugins ] && command -v tmux >/dev/null; then \
-        tmux start-server \; set-environment -g TMUX_PLUGIN_MANAGER_PATH "$HOME/.tmux/plugins/"; \
-        tpm/bin/update_plugins all; \
-    fi
-
-fish-update:
-    @command -v fish >/dev/null && fish -c "fundle update" || true
-
-# Fuzzy-pick a config file and open it in $EDITOR
+# Pick a config file, including new files that haven't been committed yet.
 edit:
     #!/usr/bin/env bash
-    file=$(git ls-files | fzf --preview 'bat --color=always --style=plain {}') \
-        && ${EDITOR:-nvim} "$file"
+    set -euo pipefail
+    file=$(git ls-files --cached --others --exclude-standard | \
+        fzf --preview 'bat --color=always --style=plain -- {}')
+    "${EDITOR:-nvim}" "$file"
 
-# Quick health check
-doctor:
-    @echo "── tools ──"
-    @for t in brew mise uv starship nvim tmux fish git; do \
-        printf "  %-10s " "$t"; \
-        if command -v "$t" >/dev/null; then \
-            case "$t" in \
-                tmux) "$t" -V ;; \
-                *)    "$t" --version 2>&1 | head -n1 ;; \
-            esac; \
-        else echo "(missing)"; fi; \
-    done
-    @echo "── symlinks ──"
-    @./setup.py --links
+brew-update:
+    ./setup.py --update brew
+
+mise-update:
+    ./setup.py --update mise
+
+nvim-update:
+    mise exec -- python3 scripts/plugins.py --update nvim
+
+emacs-update:
+    mise exec -- python3 scripts/plugins.py --update emacs
+
+emacs-mcp:
+    mise exec -- python3 scripts/plugins.py --update copilot
+
+# Reuse an existing daemon, starting one on demand.
+emacs-daemon:
+    mise exec -- emacsclient -a '' -e '(emacs-pid)'
+
+tmux-update:
+    mise exec -- python3 scripts/plugins.py --update tmux
+
+fish-update:
+    mise exec -- python3 scripts/plugins.py --update fish

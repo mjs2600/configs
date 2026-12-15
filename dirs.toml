@@ -3,11 +3,15 @@
   ".tmux-line.conf",
   ".dir_colors",
   ".doom.d",
+  ".spacemacs",
   ".zshrc",
   "aliases.sh",
 ]
 "~/.config/fish/" = ["config.fish", "aliases.fish"]
+"~/.config/atuin/" = [{ src = "atuin.toml", dst = "config.toml" }]
+"~/.config/harper/" = [{ src = "emacs/harper.el", dst = "emacs.el" }]
 "~/.config/nvim/" = ["init.lua", "lua"]
 "~/.config/kitty/" = ["kitty.conf", "kitty-theme.conf"]
-"~/.config/mise/" = [{ src = "mise.toml", dst = "config.toml" }]
+"~/.config/mise/" = [{ src = "mise.toml", dst = "config.toml" }, "mise.lock"]
+"~/.tmux/" = [{ src = "scripts/tmux-project.py", dst = "project" }]
 "~/.tmux/plugins" = ["tpm"]

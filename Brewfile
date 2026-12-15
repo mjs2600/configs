@@ -4,11 +4,12 @@
 
 # Bootstraps everything else
 brew "mise"
+brew "fish"
 
 # System integration / things mise can't (or shouldn't) provide
 brew "keychain"
 
-# Niche apps you actually use (trim freely)
+# macOS utilities
 brew "autossh"
 brew "datasette"
 brew "iredis"
@@ -30,3 +31,16 @@ cask "racket"
 cask "signal"
 cask "spotify"
 cask "rectangle"
+
+# --- Emacs (Spacemacs daemon) -------------------------------------------
+# emacs-plus gives us a recent native-comp build with a usable .app bundle.
+tap "d12frosted/emacs-plus"
+brew "d12frosted/emacs-plus/emacs-plus@30", args: ["with-imagemagick", "with-mailutils"], link: true
+
+# Tools the Emacs config relies on.
+brew "coreutils"   # gls for dired --group-directories-first
+brew "mu"          # mu4e mail indexer
+brew "isync"       # mbsync for IMAP
+brew "pandoc"      # org export, markdown
+brew "poppler"     # pdf-tools rendering
+brew "aspell"      # manual spelling commands, Harper handles live feedback

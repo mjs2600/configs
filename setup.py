@@ -1,20 +1,6 @@
 #!/usr/bin/env python3
-"""
-Bootstrap this configs repo on a new machine.
+"""Bootstrap this computer, restore its configs, or check them without changes."""
 
-  1. Symlink files listed in dirs.toml into their destinations.
-  2. Install OS-level packages — Homebrew on macOS via Brewfile, or just
-     enough on Linux (git, curl, fish, tmux) to bootstrap mise.
-  3. Ensure mise is installed (via official install script if not present).
-  4. Install all CLI tools and language toolchains via `mise install`.
-  5. Install tmux plugins (TPM submodule) and Neovim plugins (lazy.nvim).
-  6. Install fish plugins via fundle.
-  7. Run `just tend` to regenerate aliases and upgrade everything.
-
-Usage:
-    ./setup.py           # do everything
-    ./setup.py --links   # only refresh symlinks
-"""
 from __future__ import annotations
 
 import argparse
@@ -22,175 +8,163 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
-CONFIG_DIR = Path(__file__).resolve().parent
+from scripts import links
 
-# Minimal Linux bootstrap: just enough to run fish/tmux and to fetch mise,
-# which then installs everything else cross-platform via mise.toml.
-LINUX_BOOTSTRAP_PACKAGES = ["git", "curl", "fish", "tmux", "build-essential"]
-
-
-def run(cmd: list[str], **kwargs) -> int:
-    print(f"$ {' '.join(cmd)}")
-    return subprocess.run(cmd, **kwargs).returncode
-
-
-def have(binary: str) -> bool:
-    return shutil.which(binary) is not None
+ROOT = Path(__file__).resolve().parent
+LOCK_PLATFORMS = "macos-arm64,linux-x64,linux-arm64"
+LINUX_PACKAGES = ["git", "curl", "fish", "zsh", "unzip", "emacs"]
+LINUX_INSTALLERS = {
+    "apt-get": ["install", "-y", "build-essential"],
+    "dnf": ["install", "-y", "gcc", "gcc-c++", "make"],
+    "pacman": ["-S", "--needed", "--noconfirm", "base-devel"],
+}
 
 
-# --------------------------------------------------------------------------- #
-# Symlinks
-# --------------------------------------------------------------------------- #
-def link_files() -> None:
-    with open(CONFIG_DIR / "dirs.toml", "rb") as f:
-        links = tomllib.load(f)
-
-    for dest_dir, files in links.items():
-        destination_dir = Path(dest_dir).expanduser()
-        destination_dir.mkdir(parents=True, exist_ok=True)
-        for entry in files:
-            # Entry is either "filename" (kept as-is) or {src, dst} for renames.
-            if isinstance(entry, dict):
-                source = CONFIG_DIR / entry["src"]
-                target = destination_dir / entry["dst"]
-            else:
-                source = CONFIG_DIR / entry
-                target = destination_dir / Path(entry).name
-
-            if not source.exists():
-                print(f"⚠️  Skipping missing source: {source}")
-                continue
-            if target.is_symlink() or target.exists():
-                if target.resolve() == source.resolve():
-                    print(f"🔗 Already linked:  {target}")
-                    continue
-                target.unlink()
-            target.symlink_to(source)
-            print(f"🖇️  Linked:          {target} -> {source}")
+def run(*args: str) -> None:
+    print("$", *args, flush=True)
+    subprocess.run(args, cwd=ROOT, check=True)
 
 
-# --------------------------------------------------------------------------- #
-# OS packages
-# --------------------------------------------------------------------------- #
+def doctor() -> bool:
+    # Avoid invoking executables through shims. Some install tools on demand.
+    ok = links.reconcile(check=True)
+    tools = [
+        "git",
+        "mise",
+        "just",
+        "fish",
+        "zsh",
+        "nvim",
+        "emacs",
+        "emacsclient",
+        "tmux",
+        "npm",
+        "uv",
+        "bat",
+        "rg",
+        "fd",
+        "fzf",
+        "zoxide",
+        "starship",
+        "atuin",
+        "delta",
+        "lazygit",
+        "yazi",
+        "harper-ls",
+        "harper-cli",
+    ]
+    if sys.platform == "darwin":
+        tools.append("brew")
+    for tool in tools:
+        path = shutil.which(tool)
+        print(f"{tool:12} {path or 'missing'}")
+        if not path:
+            ok = False
+    return ok
+
+
 def install_packages() -> None:
     if sys.platform == "darwin":
-        if not have("brew"):
-            print("⚠️  Homebrew not installed; skipping Brewfile.")
-            print("    Install from https://brew.sh and re-run.")
-            return
-        run(["brew", "bundle", f"--file={CONFIG_DIR / 'Brewfile'}"])
+        if not shutil.which("brew"):
+            raise RuntimeError("Install Homebrew from https://brew.sh before bootstrapping.")
+        run("brew", "bundle", "--file=Brewfile", "--no-upgrade")
         return
 
     if sys.platform.startswith("linux"):
-        installer = _detect_linux_installer()
-        if installer is None:
-            print("⚠️  No supported Linux package manager found.")
-            return
-        run(installer + LINUX_BOOTSTRAP_PACKAGES)
+        for manager, args in LINUX_INSTALLERS.items():
+            if shutil.which(manager):
+                prefix = [] if os.geteuid() == 0 else ["sudo"]
+                run(*prefix, manager, *args, *LINUX_PACKAGES)
+                return
+    raise RuntimeError(
+        "No supported package manager. Install prerequisites and run ./setup.py --sync."
+    )
+
+
+def update_brew() -> None:
+    if sys.platform != "darwin":
         return
-
-    print(f"⚠️  Unsupported platform: {sys.platform}")
-
-
-def _detect_linux_installer() -> list[str] | None:
-    if have("apt-get"):
-        return ["sudo", "apt-get", "install", "-y"]
-    if have("dnf"):
-        return ["sudo", "dnf", "install", "-y"]
-    if have("pacman"):
-        return ["sudo", "pacman", "-S", "--needed", "--noconfirm"]
-    return None
-
-
-# --------------------------------------------------------------------------- #
-# mise (language versions)
-# --------------------------------------------------------------------------- #
-def ensure_mise() -> None:
-    if have("mise"):
-        return
-    print("ℹ️  Installing mise via https://mise.run")
-    # `curl <url> | sh` via shell, since piping requires a shell.
-    run(["sh", "-c", "curl -fsSL https://mise.run | sh"])
-
-
-def install_mise_tools() -> None:
-    mise = shutil.which("mise") or os.path.expanduser("~/.local/bin/mise")
-    if not Path(mise).exists():
-        print("⚠️  mise not installed; skipping `mise install`.")
-        return
-    if not (CONFIG_DIR / "mise.toml").exists():
-        return
-    run([mise, "install"], cwd=CONFIG_DIR)
-
-
-# --------------------------------------------------------------------------- #
-# Editor / shell plugins
-# --------------------------------------------------------------------------- #
-def install_tmux_plugins() -> None:
-    tpm = CONFIG_DIR / "tpm"
-    if not (tpm / "tpm").exists():
-        run(["git", "submodule", "update", "--init", "--recursive"],
-            cwd=CONFIG_DIR)
-    install_script = tpm / "bin" / "install_plugins"
-    if install_script.exists() and have("tmux"):
-        plugin_path = str(Path.home() / ".tmux" / "plugins") + "/"
-        # TPM reads TMUX_PLUGIN_MANAGER_PATH from tmux's global env, not the
-        # shell, so seed it on the running server before invoking the script.
-        run(["tmux", "start-server", ";",
-             "set-environment", "-g", "TMUX_PLUGIN_MANAGER_PATH", plugin_path])
-        run([str(install_script)])
-
-
-def install_nvim_plugins() -> None:
-    if not have("nvim"):
-        print("⚠️  nvim not installed; skipping plugin sync.")
-        return
-    run(["nvim", "--headless", "+Lazy! sync", "+qa"])
-
-
-def install_fish_plugins() -> None:
-    if not have("fish"):
-        return
-    run(["fish", "-c", "fundle install"])
-
-
-def tend() -> None:
-    """Run `just tend` if just is available; the bootstrap steps above are
-    enough on their own, but `tend` also generates aliases and upgrades
-    everything to current versions."""
-    if have("just"):
-        run(["just", "tend"], cwd=CONFIG_DIR)
-    else:
-        # Fallback: at least regenerate aliases so the shell files exist.
-        gen = CONFIG_DIR / "scripts" / "gen_aliases.py"
-        if gen.exists():
-            run([str(gen)])
-
-
-# --------------------------------------------------------------------------- #
-# Entry point
-# --------------------------------------------------------------------------- #
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--links", action="store_true",
-                        help="Only refresh symlinks; skip everything else.")
-    args = parser.parse_args()
-
-    link_files()
-    if args.links:
-        return
-
     install_packages()
-    ensure_mise()
-    install_mise_tools()
-    install_tmux_plugins()
-    install_fish_plugins()
-    install_nvim_plugins()
-    tend()
+    # A general upgrade follows the old emacs-plus alias to a new major release.
+    # Upgrade only the declared Core formulae and casks. Keep Emacs+ manual.
+    for kind in ("--formula", "--cask"):
+        names = subprocess.check_output(
+            ["brew", "bundle", "list", kind, "--file=Brewfile"], cwd=ROOT, text=True
+        ).splitlines()
+        packages = [name for name in names if "/" not in name or name.startswith("homebrew/core/")]
+        if packages:
+            run("brew", "upgrade", kind, *packages)
+
+
+def sync_mise(*, update: bool) -> None:
+    if not shutil.which("mise"):
+        # Finish the download successfully before invoking the installer.
+        installer = subprocess.check_output(["curl", "-fsSL", "https://mise.run"])
+        subprocess.run(["sh"], input=installer, check=True)
+        if not shutil.which("mise"):
+            raise RuntimeError("mise was not found after installation.")
+    if update:
+        run("mise", "lock", "--global", "--bump", "--platform", LOCK_PLATFORMS)
+    run("mise", "install", "--locked")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Report missing tools and bad links.")
+    mode.add_argument("--links", action="store_true", help="Only create missing links.")
+    mode.add_argument(
+        "--sync", action="store_true", help="Restore tools and plugins without OS installs."
+    )
+    mode.add_argument(
+        "--update",
+        nargs="?",
+        const="tools",
+        choices=["tools", "mise", "brew"],
+        help="Upgrade shared tools and plugins, or select mise or brew alone.",
+    )
+    parser.add_argument(
+        "--backup", action="store_true", help="Move conflicting targets to numbered .bak files."
+    )
+    args = parser.parse_args()
+    if args.check and args.backup:
+        parser.error("--check cannot be combined with --backup")
+
+    if args.check:
+        return 0 if doctor() else 1
+    if args.update == "brew":
+        update_brew()
+        return 0
+
+    os.environ["PATH"] += os.pathsep + str(Path.home() / ".local/bin")
+    if args.update == "mise":
+        sync_mise(update=True)
+        return 0
+
+    if not args.links and not (ROOT / "tpm/tpm").is_file():
+        run("git", "submodule", "update", "--init", "--recursive")
+    if not args.links:
+        run(sys.executable, "scripts/gen_aliases.py")
+    if not links.reconcile(backup=args.backup):
+        print("Resolve the reported issues. Use --backup for conflicting targets.", file=sys.stderr)
+        return 1
+    if args.links:
+        return 0
+
+    if not args.update and not args.sync:
+        install_packages()
+
+    sync_mise(update=bool(args.update))
+    # A fresh install has no active mise shell. Pass the environment to every plugin.
+    flags = ["--update"] if args.update else []
+    run("mise", "exec", "--", "python3", "scripts/plugins.py", *flags)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))

@@ -13,17 +13,39 @@ return {
 		---@module 'blink.cmp'
 		---@type blink.cmp.Config
 		opts = {
-			keymap = { preset = "super-tab" },
+			keymap = {
+				preset = "super-tab",
+				["<C-y>"] = { "select_and_accept", "fallback" },
+				["<C-x><C-a>"] = {
+					function(cmp) return cmp.show({ providers = { "copilot" } }) end,
+				},
+			},
 			appearance = { nerd_font_variant = "mono" },
 			completion = {
-				menu = { draw = { treesitter = { "lsp" } } },
+				-- Preview candidates without inserting them while navigating.
+				list = { selection = { preselect = true, auto_insert = false } },
+				menu = {
+					draw = {
+						treesitter = { "lsp" },
+						columns = {
+							{ "kind_icon" },
+							{ "label", "label_description", gap = 1 },
+							{ "source_name" },
+						},
+					},
+				},
+				documentation = {
+					auto_show = true,
+					auto_show_delay_ms = 200,
+					window = { border = "rounded" },
+				},
 			},
 			signature = { enabled = true },
 			sources = {
 				default = { "copilot", "lsp", "path", "snippets", "buffer" },
 				providers = {
 					copilot = {
-						name = "copilot",
+						name = "Copilot",
 						module = "blink-copilot",
 						score_offset = 100,
 						async = true,

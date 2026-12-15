@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Emacs daemon at login (macOS).
+
+  Install:
+      mkdir -p ~/Library/LaunchAgents
+      cp launchd/com.user.emacs.daemon.plist ~/Library/LaunchAgents/
+      launchctl load -w ~/Library/LaunchAgents/com.user.emacs.daemon.plist
+
+  Uninstall:
+      launchctl unload -w ~/Library/LaunchAgents/com.user.emacs.daemon.plist
+      rm ~/Library/LaunchAgents/com.user.emacs.daemon.plist
+
+  Attach to the running daemon:
+      emacsclient -nc       # new GUI frame
+      emacsclient -nw       # in current terminal
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.user.emacs.daemon</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/env</string>
+    <string>mise</string>
+    <string>exec</string>
+    <string>--</string>
+    <string>emacs</string>
+    <string>--fg-daemon</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>LANG</key>
+    <string>en_US.UTF-8</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/emacs-daemon.out</string>
+
+  <key>StandardErrorPath</key>
+  <string>/tmp/emacs-daemon.err</string>
+</dict>
+</plist>

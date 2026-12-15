@@ -1,5 +1,5 @@
 # Single source of truth for shell aliases.
-# Run `just gen-aliases` (or `just tend`) to regenerate aliases.fish and
+# Run `just gen-aliases` (or `just sync`) to regenerate aliases.fish and
 # aliases.sh from this file.
 #
 # Each entry has:
@@ -37,6 +37,12 @@ abbr = true
 
 # ── editors ──
 [[alias]]
+name = "cfg"
+value = 'just --justfile "$HOME/configs/justfile" edit'
+needs = "just"
+abbr = true
+
+[[alias]]
 name = "v"
 value = "nvim"
 needs = "nvim"
@@ -48,21 +54,31 @@ value = "nvim"
 needs = "nvim"
 abbr = true
 
-# ── modern replacements ──
+# ── emacs (daemon-first) ──
 [[alias]]
-name = "cat"
-value = "bat"
-needs = "bat"
+name = "e"
+value = "emacsclient -a '' -nc"
+needs = "emacsclient"
+abbr = true
 
 [[alias]]
-name = "find"
-value = "fd"
-needs = "fd"
+name = "et"
+value = "emacsclient -a '' -nw"
+needs = "emacsclient"
+abbr = true
 
 [[alias]]
-name = "grep"
-value = "rg"
-needs = "rg"
+name = "ek"
+value = "emacsclient -e '(kill-emacs)'"
+needs = "emacsclient"
+abbr = true
+
+# ── files ──
+[[alias]]
+name = "y"
+value = "yazi"
+needs = "yazi"
+abbr = true
 
 # ── git ──
 [[alias]]

@@ -1,29 +1,41 @@
-# Pinned tool versions installed by `mise install` (run via setup.py).
-#
-# Pinning to a major version (e.g. "22") gets you patch + minor updates on
-# `mise upgrade` but never a surprise major bump. Bump these intentionally
-# with `mise use TOOL@NEW_MAJOR`.
+# These are update ranges. mise.lock records the selected releases.
 
 [tools]
 # Languages
-node = "22"     # current LTS
-python = "3.13" # latest stable
+node = "22"
+python = "3.12.15"
 rust = "stable" # rustup's stable channel
 lua = "5.4"
 
-# CLI tools — pinned to current major. Major versions of these have all
-# shipped breaking changes in the past (CLI flags, config formats, output).
-# Pre-1.0 tools track `latest` since their public APIs are still moving;
-# neovim is the exception (its 0.x minors are effectively majors).
+# Interactive tools
+atuin = "18"
 bat = "latest"
+delta = "latest"
 fd = "10"
 fzf = "latest"
+harper-cli = "3"
+harper-ls = "3"
 jq = "1"
 just = "1"
+lazygit = "latest"
 neovim = "0.12"   # nvim minor versions are effectively majors
 ripgrep = "15"
 sd = "1"
 starship = "1"
 tmux = "3"
 uv = "latest"
+yazi = "latest"
 zoxide = "latest"
+
+# Infrastructure
+terraform = "1.14.9"
+tflint = "0.64.0"
+kubectl = "1.36.1"
+nomad = "1.8.4"
+
+[tools.nomad-pack]
+version = "latest"
+checksum_url = "https://releases.hashicorp.com/nomad-pack/{{ version }}/nomad-pack_{{ version }}_SHA256SUMS"
+url = 'https://releases.hashicorp.com/nomad-pack/{{ version }}/nomad-pack_{{ version }}_{{ os(macos="darwin") }}_{{ arch(x64="amd64") }}.zip'
+version_expr = "fromJSON(body).versions | keys() | sortVersions()"
+version_list_url = "https://releases.hashicorp.com/nomad-pack/index.json"

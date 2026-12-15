@@ -1,17 +1,17 @@
 # AUTO-GENERATED from aliases.toml by scripts/gen_aliases.py.
-# Edit aliases.toml and run `just gen-aliases` (or `just tend`).
+# Edit aliases.toml and run `just gen-aliases`.
 
-have() { command -v "$1" >/dev/null 2>&1; }
-
-have tmux && alias t='tmux new -As local'
-have tmux && alias ta='tmux attach -t'
-have tmux && alias tl='tmux list-sessions'
-have tmux && alias tk='tmux kill-session -t'
-have nvim && alias v='nvim'
-have nvim && alias vi='nvim'
-have bat && alias cat='bat'
-have fd && alias find='fd'
-have rg && alias grep='rg'
+command -v tmux >/dev/null && alias t='tmux new -As local'
+command -v tmux >/dev/null && alias ta='tmux attach -t'
+command -v tmux >/dev/null && alias tl='tmux list-sessions'
+command -v tmux >/dev/null && alias tk='tmux kill-session -t'
+command -v just >/dev/null && alias cfg='just --justfile "$HOME/configs/justfile" edit'
+command -v nvim >/dev/null && alias v='nvim'
+command -v nvim >/dev/null && alias vi='nvim'
+command -v emacsclient >/dev/null && alias e='emacsclient -a '\'''\'' -nc'
+command -v emacsclient >/dev/null && alias et='emacsclient -a '\'''\'' -nw'
+command -v emacsclient >/dev/null && alias ek='emacsclient -e '\''(kill-emacs)'\'''
+command -v yazi >/dev/null && alias y='yazi'
 alias g='git'
 alias gs='git status'
 alias gd='git diff'
@@ -20,5 +20,3 @@ alias gp='git pull'
 alias gP='git push'
 alias gco='git checkout'
 alias gcm='git commit -m'
-
-unset -f have

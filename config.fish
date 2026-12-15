@@ -1,84 +1,61 @@
-# ---------------------------------------------------------------------------
-# SSH / GPG agent (only if keychain is installed and the key exists)
-# ---------------------------------------------------------------------------
-if command -q keychain
-    set -l keychain_args
-    test -f $HOME/.ssh/id_rsa; and set -a keychain_args $HOME/.ssh/id_rsa
-    set -l gpg_key 0B28528DFC618532A82411F872382B4C2A2D9393
-    if command -q gpg; and gpg --list-secret-keys $gpg_key &>/dev/null
-        set -a keychain_args $gpg_key
-    end
-    if test (count $keychain_args) -gt 0
-        keychain --agents "gpg,ssh" $keychain_args &>/dev/null
-        for f in $HOME/.keychain/*-fish
-            test -f $f; and source $f
-        end
-    end
+# Homebrew may have already activated mise via vendor_conf.d.
+# Append to PATH directly so Homebrew cannot jump ahead of an active mise.
+fish_add_path --path --append $HOME/.local/bin $HOME/.cabal/bin $HOME/.ghcup/bin
+if test (uname) = Darwin
+    fish_add_path --path --append /opt/homebrew/bin
 end
-
-# ---------------------------------------------------------------------------
-# Fundle plugin manager
-# ---------------------------------------------------------------------------
-if not functions -q fundle
-    eval (curl -sfL https://git.io/fundle-install)
+if command -q mise; and not functions -q __mise_env_eval
+    mise activate fish | source
 end
-
-fundle plugin 'danhper/fish-ssh-agent'
-fundle plugin 'jethrokuan/fzf'
-fundle plugin 'oh-my-fish/plugin-rustup'
-fundle plugin 'oh-my-fish/plugin-python'
-fundle plugin 'derekstavis/fish-neovim'
-fundle plugin 'belltoy/plugin-mix'
-fundle plugin 'belltoy/plugin-iex'
-fundle plugin 'oh-my-fish/plugin-cd'
-
-# Linux-only plugins
-switch (uname)
-    case Linux
-        if test -f /etc/arch-release
-            fundle plugin 'oh-my-fish/plugin-archlinux'
-        end
-end
-
-fundle init
-
-# Auto-install plugins on first run of a new machine
-if test -z "$__fundle_bootstrapped"; and not test -d $__fish_config_dir/fundle
-    fundle install
-    set -U __fundle_bootstrapped 1
-end
-
-# ---------------------------------------------------------------------------
-# Tool integrations (guarded so missing tools don't spam errors)
-# ---------------------------------------------------------------------------
-command -q starship; and starship init fish | source
-command -q mise; and mise activate fish | source
-command -q zoxide; and zoxide init fish | source
-
 set -gx EDITOR nvim
+set -gx VISUAL $EDITOR
+set -q GHCUP_INSTALL_BASE_PREFIX; or set -gx GHCUP_INSTALL_BASE_PREFIX $HOME
 
-# ---------------------------------------------------------------------------
-# Auto-start tmux on interactive SSH / local shells
-# ---------------------------------------------------------------------------
-if status --is-interactive; and test -z "$TMUX"; and command -q tmux
-    if test -n "$SSH_CONNECTION"
-        exec tmux new -A -s (hostname)
-    else
-        exec tmux new -A -s local
+# Keep the plugin list available to the noninteractive installer.
+if functions -q fundle
+    if test -d $HOME/.ssh; and not command -q keychain
+        fundle plugin 'danhper/fish-ssh-agent'
+    end
+    fundle plugin 'jethrokuan/fzf'
+    fundle plugin 'oh-my-fish/plugin-rustup'
+    fundle plugin 'oh-my-fish/plugin-python'
+    fundle plugin 'derekstavis/fish-neovim'
+    fundle plugin 'belltoy/plugin-mix'
+    fundle plugin 'belltoy/plugin-iex'
+    fundle plugin 'oh-my-fish/plugin-cd'
+    test -f /etc/arch-release; and fundle plugin 'oh-my-fish/plugin-archlinux'
+end
+
+status is-interactive; or return 0
+
+# Start the agent before tmux so panes inherit its environment.
+if command -q keychain
+    set -l keys
+    test -f $HOME/.ssh/id_rsa; and set -a keys $HOME/.ssh/id_rsa
+    set -l gpg_key 0B28528DFC618532A82411F872382B4C2A2D9393
+    if test -d $HOME/.gnupg; and command -q gpg; and gpg --list-secret-keys $gpg_key &>/dev/null
+        set -a keys $gpg_key
+    end
+    if test (count $keys) -gt 0
+        keychain --agents "gpg,ssh" $keys &>/dev/null
+        for file in $HOME/.keychain/*-fish
+            test -f $file; and source $file
+        end
     end
 end
 
-# ---------------------------------------------------------------------------
-# PATH (use $HOME so it works on macOS and Linux)
-# ---------------------------------------------------------------------------
-fish_add_path -g $HOME/.local/bin
-fish_add_path -g $HOME/.cabal/bin
-fish_add_path -g $HOME/.ghcup/bin
+if test -z "$TMUX"; and test -z "$INSIDE_EMACS"; and command -q tmux
+    set -l session local
+    if test -n "$SSH_CONNECTION"
+        set session (hostname -s)
+    end
+    exec tmux new-session -A -s "$session"
+end
 
-# ---------------------------------------------------------------------------
-# Aliases & abbreviations
-# ---------------------------------------------------------------------------
+functions -q fundle; and fundle init
+command -q delta; and not set -q GIT_PAGER; and set -gx GIT_PAGER delta
+command -q starship; and starship init fish | source
+command -q zoxide; and zoxide init fish | source
+# Load after fzf so Ctrl-R searches Atuin in both shells.
+command -q atuin; and atuin init fish | source
 test -f $__fish_config_dir/aliases.fish; and source $__fish_config_dir/aliases.fish
-
-# ghcup
-set -q GHCUP_INSTALL_BASE_PREFIX[1]; or set GHCUP_INSTALL_BASE_PREFIX $HOME

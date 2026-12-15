@@ -1,0 +1,36 @@
+name: Check configs
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Linux test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish zsh fd-find lua5.4 emacs-nox
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$(command -v fdfind)" "$RUNNER_TEMP/bin/fd"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Install macOS test dependencies
+        if: runner.os == 'macOS'
+        run: brew install fish fd lua harper
+      - name: Check generated files and run isolated tests
+        run: |
+          python3 scripts/gen_aliases.py --check
+          python3 -m unittest discover -s tests -v

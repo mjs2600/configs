@@ -19,51 +19,59 @@ vim.api.nvim_create_autocmd('LspAttach', {
 	end,
 })
 
-require('mason').setup({})
-require('mason-lspconfig').setup({
-	ensure_installed = {
-		"awk_ls",
-		"bashls",
-		"lua_ls",
-		"nextls",
-		"pyright",
-		"ruff",
-		"rust_analyzer",
-		"vale_ls",
+-- Register overrides before Mason enables the installed servers.
+vim.lsp.config("lua_ls", {
+	settings = {
+		Lua = { diagnostics = { globals = { "vim" } } },
 	},
-	handlers = {
-		function(server_name)
-			require('lspconfig')[server_name].setup({})
-		end,
-		["lua_ls"] = function()
-			require("lspconfig").lua_ls.setup({
-				settings = {
-					Lua = {
-						diagnostics = { globals = { "vim" } },
-					},
-				},
-			})
-		end,
-		["nextls"] = function()
-			require("lspconfig").nextls.setup({
-				cmd = { "nextls", "--stdio" },
-				init_options = {
-					extensions = { credo = { enable = true } },
-					experimental = { completions = { enable = true } },
-				},
-			})
-		end,
+})
+vim.lsp.config("nextls", {
+	cmd = { "nextls", "--stdio" },
+	init_options = {
+		extensions = { credo = { enable = true } },
+		experimental = { completions = { enable = true } },
 	},
 })
 
--- Format on save (normal mode, modified, non-oil buffers)
+-- Share mise's Harper with Emacs, even if Mason has an older copy installed.
+local harper = vim.fn.exepath("harper-ls")
+if harper ~= "" then
+	local filetypes = vim.deepcopy(vim.lsp.config.harper_ls.filetypes)
+	vim.list_extend(filetypes, { "text", "org", "mail", "elixir", "terraform", "hcl", "javascriptreact" })
+	local language_ids = { sh = "shellscript", cs = "csharp" }
+	vim.lsp.config("harper_ls", {
+		cmd = { harper, "--stdio" },
+		filetypes = filetypes,
+		get_language_id = function(_, filetype)
+			return language_ids[filetype] or filetype
+		end,
+	})
+	vim.lsp.enable("harper_ls")
+end
+
+require("mason").setup()
+require("mason-lspconfig").setup({
+	-- Existing installations may still have Vale from the previous config.
+	automatic_enable = { exclude = { "vale_ls", "harper_ls" } },
+	ensure_installed = {
+		"awk_ls", "bashls", "lua_ls", "nextls",
+		"pyright", "ruff", "rust_analyzer",
+	},
+})
+
+-- Skip special buffers and languages without a formatter.
 vim.api.nvim_create_autocmd("BufWritePre", {
-	callback = function()
-		if vim.bo.modified
-			and vim.api.nvim_get_mode().mode == 'n'
-			and vim.bo.filetype ~= "oil"
-		then
-			vim.lsp.buf.format()
+	callback = function(event)
+		local buffer = vim.bo[event.buf]
+		if not buffer.modified or buffer.buftype ~= "" or buffer.filetype == "oil" then
+			return
+		end
+		if vim.api.nvim_get_mode().mode ~= "n" then
+			return
+		end
+		local clients = vim.lsp.get_clients({ bufnr = event.buf, method = "textDocument/formatting" })
+		if #clients > 0 then
+			vim.lsp.buf.format({ bufnr = event.buf })
 		end
 	end,
 })

@@ -7,29 +7,20 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 		vim.api.nvim_echo({
 			{ "Failed to clone lazy.nvim:\n", "ErrorMsg" },
 			{ out,                            "WarningMsg" },
-			{ "\nPress any key to exit..." },
 		}, true, {})
-		vim.fn.getchar()
 		os.exit(1)
 	end
 end
 vim.opt.rtp:prepend(lazypath)
 
--- Make sure to setup `mapleader` and `maplocalleader` before
--- loading lazy.nvim so that mappings are correct.
--- This is also a good place to setup other settings (vim.opt)
+-- Define leaders before loading mappings.
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
 
--- Setup lazy.nvim
+-- Follow the init.lua symlink so the lock lives in the dotfiles checkout.
+local init = vim.fn.resolve(vim.fn.stdpath("config") .. "/init.lua")
 require("lazy").setup({
-	spec = {
-		-- import your plugins
-		{ import = "plugins" },
-	},
-	-- Configure any other settings here. See the documentation for more details.
-	-- colorscheme that will be used when installing plugins.
+	lockfile = vim.fn.fnamemodify(init, ":h") .. "/lazy-lock.json",
+	spec = { { import = "plugins" } },
 	install = { colorscheme = { "onenord" } },
-	-- automatically check for plugin updates
-	checker = { enabled = true },
 })
