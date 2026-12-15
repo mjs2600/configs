@@ -1,6 +1,7 @@
 """Regression tests for the installer. No real package manager is invoked."""
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,20 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [parent])
         self.assertEqual(parent.read_text(), "local")
 
+    @unittest.skipUnless(shutil.which("mise"), "mise unavailable")
+    def test_project_rust_toolchain_overrides_global_stable(self):
+        self.invoke("--links")
+        self.env.update(MISE_OFFLINE="1", MISE_AUTO_INSTALL="0", RUSTUP_TOOLCHAIN="stable")
+        project = self.home / "Code" / "demo"
+        source = project / "src"
+        source.mkdir(parents=True)
+        (project / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.87.0"\n')
+        for folder, expected in ((source, "1.87.0"), (project.parent, "stable")):
+            version = subprocess.check_output(
+                ["mise", "current", "rust"], cwd=folder, env=self.env, text=True
+            )
+            self.assertEqual(version.strip(), expected)
+
     def stub_installers(self, mise_status=0):
         # Keep the tests offline even in a checkout without an initialized TPM.
         for name, code in (("git", 0), ("mise", mise_status)):
@@ -111,17 +126,14 @@ class LinksTest(unittest.TestCase):
     def test_update_refreshes_only_the_requested_tools(self):
         self.stub_installers()
         lock = f"mise lock --global --bump --platform {setup.LOCK_PLATFORMS}"
+        update = [lock, "mise install --locked", "mise upgrade --global rust"]
         self.invoke("--update", "mise")
-        self.assertEqual(self.mise_calls(), [lock, "mise install --locked"])
+        self.assertEqual(self.mise_calls(), update)
         (self.home / "calls").write_text("")
         self.invoke("--update")
         self.assertEqual(
             self.mise_calls(),
-            [
-                lock,
-                "mise install --locked",
-                "mise exec -- python3 scripts/plugins.py --update",
-            ],
+            [*update, "mise exec -- python3 scripts/plugins.py --update"],
         )
 
 

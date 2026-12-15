@@ -36,8 +36,12 @@
 (setq doom-theme 'doom-nord)
 
 (load "~/.config/harper/emacs.el" nil 'nomessage)
+(load "~/.config/emacs-tools/tool-path.el" nil 'nomessage)
 (load "~/.config/emacs-tools/python-tools.el" nil 'nomessage)
 (mjs/gui-mise-path)
+
+;; Doom's Rust module starts rust-analyzer through Rustic.
+(setq rustic-lsp-check-command "clippy")
 
 ;; The shared Ruff hook already sorts imports and formats Python on save.
 (dolist (mode '(python-mode python-ts-mode))

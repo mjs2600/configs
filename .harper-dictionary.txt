@@ -1,5 +1,7 @@
 Atuin
+Clippy
 Lazygit
 mise
+Nextest
 Spacemacs
 Zsh

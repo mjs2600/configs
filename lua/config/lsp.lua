@@ -53,9 +53,10 @@ end
 
 -- Keep mise's tools ahead of any old Mason installations on PATH.
 require("config.python").setup()
+require("config.rust").setup()
 require("mason").setup({ PATH = "append" })
 local managed_servers = {
-	"awk_ls", "bashls", "lua_ls", "nextls", "rust_analyzer",
+	"awk_ls", "bashls", "lua_ls", "nextls",
 }
 require("mason-lspconfig").setup({
 	ensure_installed = managed_servers,

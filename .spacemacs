@@ -188,7 +188,10 @@ This function should only modify configuration layer settings."
          go-tab-width 4)
      (rust :variables
            rust-backend 'lsp
-           rust-format-on-save t)
+           ;; Spacemacs already starts lsp-mode for Rustic buffers.
+           rustic-lsp-setup-p nil
+           rustic-format-trigger 'on-save
+           lsp-rust-analyzer-cargo-watch-command "clippy")
      (typescript :variables
                  typescript-backend 'lsp
                  typescript-linter 'eslint
@@ -294,7 +297,13 @@ full set of supported variables."
                      (concat "-L" (file-name-directory lib))))))
 
   (load "~/.config/harper/emacs.el" nil 'nomessage)
+  (load "~/.config/emacs-tools/tool-path.el" nil 'nomessage)
   (load "~/.config/emacs-tools/python-tools.el" nil 'nomessage)
+
+  ;; Rustic loads Org during startup. Batch Emacs has no background color
+  ;; for Org Modern's label borders, which can interrupt Rust mode setup.
+  (when noninteractive
+    (advice-add 'org-modern-mode :override #'ignore))
 
   ;; Faster startup / snappier LSP.
   (setq gc-cons-threshold 100000000

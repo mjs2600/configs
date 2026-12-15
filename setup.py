@@ -45,6 +45,13 @@ def doctor() -> bool:
         "ruff",
         "ty",
         "uv",
+        "rustup",
+        "rustc",
+        "cargo",
+        "cargo-clippy",
+        "cargo-nextest",
+        "rustfmt",
+        "rust-analyzer",
         "bat",
         "rg",
         "fd",
@@ -111,6 +118,9 @@ def sync_mise(*, update: bool) -> None:
     if update:
         run("mise", "lock", "--global", "--bump", "--platform", LOCK_PLATFORMS)
     run("mise", "install", "--locked")
+    if update:
+        # The rolling channel keeps the same name in the lock between releases.
+        run("mise", "upgrade", "--global", "rust")
 
 
 def main() -> int:

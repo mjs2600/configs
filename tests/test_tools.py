@@ -128,6 +128,48 @@ class EditorTest(unittest.TestCase):
             )
 
 
+class RustTest(unittest.TestCase):
+    def test_offline_crate(self):
+        for tool in ("cargo", "rustc", "rustfmt", "cargo-clippy", "cargo-nextest", "rust-analyzer"):
+            if not shutil.which(tool):
+                self.skipTest(f"{tool} unavailable")
+
+        with tempfile.TemporaryDirectory() as directory:
+            crate = Path(directory)
+            (crate / "src").mkdir()
+            (crate / "Cargo.toml").write_text(
+                '[package]\nname = "smoke_test"\nversion = "0.1.0"\nedition = "2021"\n'
+            )
+            (crate / "src/lib.rs").write_text(
+                "#[test]\nfn adds() {\n    assert_eq!(2 + 3, 5);\n}\n"
+            )
+            # A rustup proxy can exist even when the server is missing.
+            for command in (
+                ["rust-analyzer", "--version"],
+                ["cargo", "fmt", "--all", "--check"],
+                ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"],
+                ["cargo", "test"],
+                ["cargo", "nextest", "run"],
+            ):
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        command,
+                        cwd=crate,
+                        env={
+                            **os.environ,
+                            "CARGO_NET_OFFLINE": "true",
+                            "MISE_OFFLINE": "1",
+                            "MISE_AUTO_INSTALL": "0",
+                            "RUSTUP_AUTO_INSTALL": "0",
+                        },
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=60,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
 class ShellTest(unittest.TestCase):
     def test_syntax(self):
         for executable, flags, files in (

@@ -96,6 +96,26 @@ The save hooks leave other lint fixes for review. Spacemacs keeps its
 | `Space t l`, `Space t s` | Repeat the last run or toggle the test summary. |
 | `Space t d` | Run the nearest test with `pytest --pdb` to debug a failure. |
 
+## Rust
+
+Use `just sync` to install the tools and `just mise-update` to refresh
+the stable channel. A project’s `rust-toolchain.toml` or `rust-toolchain`
+selects its own compiler. Run `rustup show active-toolchain` in the project
+to check which one Cargo will use.
+
+Neovim and Emacs use `rust-analyzer` with Clippy diagnostics and run
+`rustfmt` on save. The stable toolchain includes `rust-src` for navigating
+the standard library. For an older compiler, run
+`rustup component add rust-analyzer rust-src clippy rustfmt` in the pinned
+project to get matching tools.
+
+| Where | Shortcut | Action |
+| --- | --- | --- |
+| Fish and Zsh | `cr`, `ct` | Run the program or run `cargo test`, including documentation tests. |
+| Fish and Zsh | `ccl`, `cfmt` | Run Clippy on all targets or format the workspace. |
+| Neovim | `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or workspace with Cargo Nextest. |
+| Neovim | `Space t l`, `Space t s`, `Space a T` | Repeat a run, toggle the summary, or draft a question about a failed test. |
+
 ## Copilot
 
 In Neovim, use `Ctrl-X Ctrl-A` in insert mode to request only Copilot

@@ -86,6 +86,31 @@ value = "uv run --with pytest python -m pytest"
 needs = "uv"
 abbr = true
 
+# ── Rust ──
+[[alias]]
+name = "cr"
+value = "cargo run"
+needs = "cargo"
+abbr = true
+
+[[alias]]
+name = "ct"
+value = "cargo test"
+needs = "cargo"
+abbr = true
+
+[[alias]]
+name = "ccl"
+value = "cargo clippy --all-targets"
+needs = "cargo"
+abbr = true
+
+[[alias]]
+name = "cfmt"
+value = "cargo fmt --all"
+needs = "cargo"
+abbr = true
+
 # ── files ──
 [[alias]]
 name = "y"

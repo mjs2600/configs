@@ -27,8 +27,8 @@ jobs:
       - name: Install check tools from mise.lock
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          install_args: python uv ruff ty just neovim harper-cli fd
-      - name: Check configs, Python, and prose
+          install_args: python uv ruff ty rust-analyzer rust cargo-nextest just neovim harper-cli fd
+      - name: Check configs, Python, Rust, and prose
         run: |
           just check
           just prose

@@ -1,5 +1,9 @@
 # These are update ranges. mise.lock records the selected releases.
 
+[settings]
+# Let a project's rust-toolchain.toml or rust-toolchain override global stable.
+idiomatic_version_file_enable_tools = ["rust"]
+
 [env]
 # Prefer the Python on PATH from mise when it satisfies the project's requirements.
 UV_PYTHON_PREFERENCE = "system"
@@ -8,8 +12,12 @@ UV_PYTHON_PREFERENCE = "system"
 # Languages
 node = "22"
 python = "3.12.15"
-rust = "stable" # rustup's stable channel
 lua = "5.4"
+
+# Place the standalone server before rustup's proxy, including on minimal toolchains.
+rust-analyzer = "latest"
+rust = { version = "stable", components = ["clippy", "rustfmt", "rust-src"] }
+cargo-nextest = "latest" # Neotest's Rust runner
 
 # Shared Python tools for the shell, Emacs, and Neovim.
 ruff = "latest"
