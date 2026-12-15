@@ -13,9 +13,11 @@ vim.api.nvim_create_autocmd('LspAttach', {
 		vim.keymap.set('n', 'gs', vim.lsp.buf.signature_help, opts)
 		vim.keymap.set('n', '<F2>', vim.lsp.buf.rename, opts)
 		vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)
-		vim.keymap.set({ 'n', 'x' }, '<leader>F', function()
-			vim.lsp.buf.format({ async = true })
-		end, opts)
+		if vim.bo[event.buf].filetype ~= "python" then
+			vim.keymap.set({ "n", "x" }, "<leader>F", function()
+				vim.lsp.buf.format({ async = true })
+			end, opts)
+		end
 	end,
 })
 
@@ -49,21 +51,22 @@ if harper ~= "" then
 	vim.lsp.enable("harper_ls")
 end
 
-require("mason").setup()
+-- Keep mise's tools ahead of any old Mason installations on PATH.
+require("config.python").setup()
+require("mason").setup({ PATH = "append" })
+local managed_servers = {
+	"awk_ls", "bashls", "lua_ls", "nextls", "rust_analyzer",
+}
 require("mason-lspconfig").setup({
-	-- Existing installations may still have Vale from the previous config.
-	automatic_enable = { exclude = { "vale_ls", "harper_ls" } },
-	ensure_installed = {
-		"awk_ls", "bashls", "lua_ls", "nextls",
-		"pyright", "ruff", "rust_analyzer",
-	},
+	ensure_installed = managed_servers,
+	automatic_enable = managed_servers,
 })
 
 -- Skip special buffers and languages without a formatter.
 vim.api.nvim_create_autocmd("BufWritePre", {
 	callback = function(event)
 		local buffer = vim.bo[event.buf]
-		if not buffer.modified or buffer.buftype ~= "" or buffer.filetype == "oil" then
+		if not buffer.modified or buffer.buftype ~= "" or buffer.filetype == "oil" or buffer.filetype == "python" then
 			return
 		end
 		if vim.api.nvim_get_mode().mode ~= "n" then

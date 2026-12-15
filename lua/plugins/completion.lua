@@ -1,7 +1,6 @@
 return {
 	{
-		-- Completion sources: copilot sits above lsp via score_offset=100.
-		-- async=true ensures Copilot's network latency doesn't block the menu.
+		-- Keep language-server matches competitive with asynchronous suggestions.
 		"saghen/blink.cmp",
 		version = "1.*",
 		dependencies = {
@@ -47,7 +46,7 @@ return {
 					copilot = {
 						name = "Copilot",
 						module = "blink-copilot",
-						score_offset = 100,
+						score_offset = 0,
 						async = true,
 					},
 				},

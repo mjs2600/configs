@@ -37,7 +37,9 @@ def projects(home: Path) -> list[Path]:
         found.add(home / "configs")
 
     # Rank known projects first, keeping newly cloned repos discoverable.
-    recent = subprocess.run(["zoxide", "query", "--list"], capture_output=True, text=True)
+    recent = subprocess.run(
+        ["zoxide", "query", "--list"], check=False, capture_output=True, text=True
+    )
     ranks = {Path(path): i for i, path in enumerate(recent.stdout.splitlines())}
     return sorted(found, key=lambda path: (ranks.get(path, len(ranks)), path))
 
@@ -56,6 +58,7 @@ def main() -> None:
         raise SystemExit("No projects found under ~/Code.")
     result = subprocess.run(
         ["fzf", "--prompt=Project > ", "--no-multi"],
+        check=False,
         input="\n".join(choices),
         stdout=subprocess.PIPE,
         text=True,
@@ -66,7 +69,9 @@ def main() -> None:
     selected = result.stdout.rstrip("\n")
     name = session_name(selected)
     target = f"={name}"
-    exists = subprocess.run(["tmux", "has-session", "-t", target], stderr=subprocess.DEVNULL)
+    exists = subprocess.run(
+        ["tmux", "has-session", "-t", target], check=False, stderr=subprocess.DEVNULL
+    )
     if exists.returncode:
         subprocess.run(
             ["tmux", "new-session", "-d", "-s", name, "-c", choices[selected]], check=True

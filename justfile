@@ -37,6 +37,12 @@ test:
     python3 -m unittest discover -s tests -v
     ./scripts/gen_aliases.py --check
 
+# Check the installer and tests with the same tools as the editors.
+check: test
+    ruff check setup.py scripts tests
+    ruff format --check setup.py scripts tests
+    ty check setup.py scripts tests
+
 # Pick a config file, including new files that haven't been committed yet.
 edit:
     #!/usr/bin/env bash

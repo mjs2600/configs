@@ -49,6 +49,7 @@ Run `just` in this checkout to list the recipes.
 | `just gen-aliases` | Regenerate both shell files after editing [`aliases.toml`](aliases.toml). |
 | `just prose` | Check this README with Harper. Pass paths to check other files. |
 | `just test` | Run offline tests with temporary home directories and check generated files. |
+| `just check` | Run the tests, Ruff’s lint and formatting checks, and `ty check`. |
 
 Review and commit [`mise.lock`](mise.lock) and [`lazy-lock.json`](lazy-lock.json)
 after updates. The mise lock covers all three targets. Rust follows the
@@ -74,6 +75,50 @@ works over SSH. Continuum saves the tmux layout every 15 minutes.
 Launching `nvim` without arguments restores the project session. Opening a
 specific file takes precedence.
 
+## Python
+
+Use `uv sync` in a project to create its `.venv`. The shell and editors
+share the versions of `uv`, Ruff, and `ty` in the [mise lock file](mise.lock).
+When creating environments, `uv` prefers the Python on your path if it satisfies
+the project’s requirements. In Fish and Zsh, `ur` expands to `uv run` and
+`pt` runs `pytest` through `uv`. For example, `pt -k parser -x` stops at the
+first failing test that matches `parser`.
+
+Neovim and Emacs use the project’s `.venv` for `ty` and show it in the
+status line. Ruff lints Python, sorts imports, and formats on save.
+The save hooks leave other lint fixes for review. Spacemacs keeps its
+`pytest` commands and runs them through `uv`.
+
+| Neovim keys | Action |
+| --- | --- |
+| `Space F` | Sort imports and format the file, or format a selection. |
+| `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or project with `pytest`. |
+| `Space t l`, `Space t s` | Repeat the last run or toggle the test summary. |
+| `Space t d` | Run the nearest test with `pytest --pdb` to debug a failure. |
+
+## Copilot
+
+In Neovim, use `Ctrl-X Ctrl-A` in insert mode to request only Copilot
+suggestions. `Space a b` toggles them for one buffer. In Spacemacs, Tab
+accepts a visible suggestion and otherwise keeps its usual behavior.
+Both editors skip automatic suggestions for common credential files,
+including `.env`, `.env.local`, and private keys.
+
+Neovim chat starts with tools for reading and searching. Select code
+before asking to share just the selection. In normal mode, the code
+shortcuts use the current buffer. Review drafts for sensitive data
+before sending them.
+
+| Neovim keys | Action |
+| --- | --- |
+| `Space a q`, `Space a e`, `Space a R` | Ask a question, explain code, or review it. |
+| `Space a f`, `Space a o`, `Space a d`, `Space a t` | Enable editing and shell tools to fix, optimize, document, or test code. |
+| `Space a x`, `Space a T` | Draft a question about diagnostics on this line or a failed test from the last run. |
+| `Space a g`, `Space a c` | Draft a review or commit message using only the staged diff. |
+| `Space a h` | Resume a chat saved with `/save`. |
+
+## Writing
+
 [Harper](https://writewithharper.com/docs/integrations/language-server)
 checks prose in Markdown, Org, text, Git commit messages, and supported
 source comments. Neovim and [both Emacs configurations](emacs/harper.el)
@@ -82,6 +127,8 @@ buffers. Use `F4` in Neovim or `M-x lsp-execute-code-action` in Emacs to
 review fixes. For a terminal check, run `harper-cli lint FILE`. The
 `just prose` recipe uses the same [project dictionary](.harper-dictionary.txt)
 as the editors.
+
+## Emacs on macOS
 
 The [macOS launch agent](launchd/com.user.emacs.daemon.plist) is optional.
 Its installation instructions are in the file. The shell shortcuts work

@@ -1,7 +1,7 @@
 return {
 	"folke/which-key.nvim",
 	event = "VeryLazy",
-	opts = { spec = { { "<leader>a", group = "AI" } } },
+	opts = { spec = { { "<leader>a", group = "AI" }, { "<leader>t", group = "Tests" } } },
 	keys = {
 		{
 			"<leader>?",

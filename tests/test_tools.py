@@ -14,6 +14,19 @@ ROOT = Path(__file__).resolve().parents[1]
 PICKER = runpy.run_path(str(ROOT / "scripts/tmux-project.py"))
 
 
+def editor_env(home: str, tool: str) -> dict[str, str]:
+    # A new mise tool may only have a shim on PATH until the shell is refreshed.
+    # Resolve it before changing HOME so the shim can see the real installation.
+    path = os.environ["PATH"]
+    executable = shutil.which(tool)
+    if executable and Path(executable).parent.parts[-2:] == ("mise", "shims"):
+        binary = subprocess.check_output(
+            ["mise", "which", tool], text=True, env={**os.environ, "MISE_OFFLINE": "1"}
+        )
+        path = f"{Path(binary.strip()).parent}:{path}"
+    return {"HOME": home, "PATH": path, "NVIM_LOG_FILE": os.devnull}
+
+
 class ProjectTest(unittest.TestCase):
     def test_distinct_tmux_names(self):
         names = [
@@ -51,8 +64,9 @@ class EditorTest(unittest.TestCase):
             (home / "example.py").write_text("# This is is an example.\n")
             result = subprocess.run(
                 ["harper-cli", "lint", "--format", "compact", "example.md", "example.py"],
+                check=False,
                 cwd=home,
-                env={"HOME": directory, "PATH": os.environ["PATH"]},
+                env=editor_env(directory, "harper-cli"),
                 text=True,
                 capture_output=True,
             )
@@ -61,9 +75,9 @@ class EditorTest(unittest.TestCase):
                 self.assertRegex(result.stdout, rf"{name}.*RepeatedWords")
 
     @unittest.skipUnless(shutil.which("emacs"), "Emacs unavailable")
-    def test_spacemacs_loads_shared_harper_config(self):
+    def test_spacemacs_loads_shared_editor_config(self):
         with tempfile.TemporaryDirectory() as directory:
-            env = {"HOME": directory, "PATH": os.environ["PATH"]}
+            env = editor_env(directory, "ruff")
             subprocess.run(
                 [sys.executable, "-B", ROOT / "setup.py", "--links"],
                 cwd=directory,
@@ -82,11 +96,33 @@ class EditorTest(unittest.TestCase):
                     "(dotspacemacs/layers)",
                     "--eval",
                     "(dotspacemacs/user-init)",
-                    "--eval",
-                    "(unless (memq #'mjs/start-harper text-mode-hook) (kill-emacs 1))",
+                    "-l",
+                    ROOT / "tests/emacs.el",
                 ],
                 cwd=directory,
                 env=env,
+                check=True,
+                timeout=15,
+            )
+
+    @unittest.skipUnless(shutil.which("nvim"), "Neovim unavailable")
+    def test_neovim_python_and_copilot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(
+                [
+                    "nvim",
+                    "--headless",
+                    "-u",
+                    "NONE",
+                    "-i",
+                    "NONE",
+                    "-n",
+                    "-l",
+                    ROOT / "tests/nvim.lua",
+                    ROOT,
+                ],
+                cwd=directory,
+                env=editor_env(directory, "nvim"),
                 check=True,
                 timeout=15,
             )
@@ -105,8 +141,10 @@ class ShellTest(unittest.TestCase):
                 for filename in files:
                     subprocess.run([executable, *flags, filename], check=True, cwd=ROOT)
 
-    @unittest.skipUnless(shutil.which("fish"), "fish unavailable")
     def test_noninteractive_fish_preserves_standard_commands(self):
+        fish = shutil.which("fish")
+        if not fish:
+            self.skipTest("fish unavailable")
         with tempfile.TemporaryDirectory() as home:
             env = {"HOME": home, "PATH": "/usr/bin:/bin", "MISE_FISH_AUTO_ACTIVATE": "0"}
             (Path(home) / "demo.txt").write_text("hello")
@@ -114,7 +152,8 @@ class ShellTest(unittest.TestCase):
                 'source "$argv[1]"; and find . -type f -name demo.txt; and grep -E hello demo.txt'
             )
             result = subprocess.run(
-                [shutil.which("fish"), "-N", "-c", script, ROOT / "config.fish"],
+                [fish, "-N", "-c", script, ROOT / "config.fish"],
+                check=False,
                 env=env,
                 cwd=home,
                 capture_output=True,

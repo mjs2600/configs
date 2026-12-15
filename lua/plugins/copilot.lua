@@ -10,8 +10,13 @@ return {
 			suggestion = { enabled = false },
 			panel = { enabled = false },
 			filetypes = { markdown = true },
+			should_attach = function(bufnr, name)
+				return vim.bo[bufnr].buflisted and vim.bo[bufnr].buftype == ""
+					and not require("config.ai").sensitive(name)
+			end,
 		},
 		keys = {
+			{ "<leader>ab", "<CMD>Copilot toggle<CR>", desc = "Toggle Copilot for this buffer" },
 			{ "<leader>as", "<CMD>Copilot status<CR>",  desc = "Copilot status" },
 			{ "<leader>aA", "<CMD>Copilot auth<CR>",    desc = "Copilot auth" },
 			{ "<leader>aD", "<CMD>Copilot disable<CR>", desc = "Copilot disable" },

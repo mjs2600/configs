@@ -1,11 +1,20 @@
 # These are update ranges. mise.lock records the selected releases.
 
+[env]
+# Prefer the Python on PATH from mise when it satisfies the project's requirements.
+UV_PYTHON_PREFERENCE = "system"
+
 [tools]
 # Languages
 node = "22"
 python = "3.12.15"
 rust = "stable" # rustup's stable channel
 lua = "5.4"
+
+# Shared Python tools for the shell, Emacs, and Neovim.
+ruff = "latest"
+ty = "latest"
+uv = "latest"
 
 # Interactive tools
 atuin = "18"
@@ -23,7 +32,6 @@ ripgrep = "15"
 sd = "1"
 starship = "1"
 tmux = "3"
-uv = "latest"
 yazi = "latest"
 zoxide = "latest"
 

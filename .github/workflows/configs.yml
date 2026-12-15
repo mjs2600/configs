@@ -16,21 +16,19 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
       - name: Install Linux test dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y fish zsh fd-find lua5.4 emacs-nox
-          mkdir -p "$RUNNER_TEMP/bin"
-          ln -s "$(command -v fdfind)" "$RUNNER_TEMP/bin/fd"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y fish zsh lua5.4 emacs-nox
       - name: Install macOS test dependencies
         if: runner.os == 'macOS'
-        run: brew install fish fd lua harper
-      - name: Check generated files and run isolated tests
+        run: brew install fish lua
+      - name: Install check tools from mise.lock
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          install_args: python uv ruff ty just neovim harper-cli fd
+      - name: Check configs, Python, and prose
         run: |
-          python3 scripts/gen_aliases.py --check
-          python3 -m unittest discover -s tests -v
+          just check
+          just prose

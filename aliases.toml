@@ -73,6 +73,19 @@ value = "emacsclient -e '(kill-emacs)'"
 needs = "emacsclient"
 abbr = true
 
+# ── Python ──
+[[alias]]
+name = "ur"
+value = "uv run"
+needs = "uv"
+abbr = true
+
+[[alias]]
+name = "pt"
+value = "uv run --with pytest python -m pytest"
+needs = "uv"
+abbr = true
+
 # ── files ──
 [[alias]]
 name = "y"

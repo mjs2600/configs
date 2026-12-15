@@ -25,6 +25,7 @@ class LinksTest(unittest.TestCase):
     def invoke(self, *args, success=True):
         result = subprocess.run(
             [sys.executable, "-B", ROOT / "setup.py", *args],
+            check=False,
             cwd=self.home,
             env=self.env,
             text=True,
@@ -131,9 +132,12 @@ class InstallTest(unittest.TestCase):
             ("dnf", "gcc-c++"),
             ("pacman", "base-devel"),
         ):
-            with self.subTest(manager=manager), patch.object(sys, "platform", "linux"), patch(
-                "setup.shutil.which", side_effect=lambda exe: exe == manager
-            ), patch("setup.run") as run:
+            with (
+                self.subTest(manager=manager),
+                patch.object(sys, "platform", "linux"),
+                patch("setup.shutil.which", side_effect=lambda exe, target=manager: exe == target),
+                patch("setup.run") as run,
+            ):
                 setup.install_packages()
                 command = run.call_args.args
                 self.assertIn(manager, command)

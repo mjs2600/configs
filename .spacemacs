@@ -2,6 +2,17 @@
 ;; This file is loaded by Spacemacs at startup.
 ;; It must be stored in your home directory.
 
+(defun mjs/copilot-sensitive-file-p ()
+  "Skip automatic suggestions in environment, credential, and key files."
+  (and buffer-file-name
+       (string-match-p
+        (rx (or (seq string-start
+                     (or (seq ".env" (or "." string-end)) (seq ".netrc" string-end)
+                         (seq "credentials" (or "." "-" string-end))
+                         "secret." "secrets." "id_rsa" "id_ed25519" "id_ecdsa"))
+                (seq (or ".key" ".pem" ".p12") string-end)))
+        (downcase (file-name-nondirectory buffer-file-name)))))
+
 (defun mjs/copilot-servers ()
   "Configure both Copilot Chat and the MCP hub through the github-copilot layer."
   ;; Install the npm packages with `just emacs-mcp'.
@@ -106,13 +117,15 @@ This function should only modify configuration layer settings."
           org-enable-sticky-header t
           org-want-todo-bindings t)
      ,@(when (eq system-type 'darwin) '(osx))
+     ;; The layer's server switch only supports pylsp and Pyright.
+     ;; python-tools.el starts ty, Ruff, and Harper directly through lsp-mode.
      (python :variables
-             python-backend 'lsp
-             python-lsp-server 'pyright
+             python-backend nil
+             python-enable-tools '(uv)
+             python-auto-set-local-pyenv-version nil
+             python-auto-set-local-pyvenv-virtualenv nil
              python-formatter 'ruff
-             python-format-on-save t
-             python-test-runner 'pytest
-             python-sort-imports-on-save t)
+             python-test-runner 'pytest)
      (shell :variables
             shell-default-shell 'vterm
             shell-default-term-shell (or (executable-find "zsh") shell-file-name)
@@ -213,7 +226,7 @@ This function should only modify configuration layer settings."
    ;; Extra packages outside the layer system (none for now).
    dotspacemacs-additional-packages '()
    dotspacemacs-frozen-packages '()
-   dotspacemacs-excluded-packages '()
+   dotspacemacs-excluded-packages '(py-isort)
    dotspacemacs-install-packages 'used-only))
 
 (defun dotspacemacs/init ()
@@ -280,6 +293,7 @@ full set of supported variables."
                      (concat "-L" (file-name-directory lib))))))
 
   (load "~/.config/harper/emacs.el" nil 'nomessage)
+  (load "~/.config/emacs-tools/python-tools.el" nil 'nomessage)
 
   ;; Faster startup / snappier LSP.
   (setq gc-cons-threshold 100000000
@@ -468,11 +482,7 @@ full set of supported variables."
     (setq which-key-idle-delay 0.3))
 
   ;; --- GitHub Copilot integration -----------------------------------------
-  ;; The github-copilot layer already wires copilot.el / copilot-chat.el / mcp.el.
-  ;; Here we make Copilot feel native: TAB to accept, smart fallback to indent,
-  ;; sensible enable predicates, and a friendly leader keymap under SPC $.
   (with-eval-after-load 'copilot
-    ;; Don't fight YASnippet, company, or org-mode TAB handlers.
     (setq copilot-indent-offset-warning-disable t
           copilot-max-char 1000000
           copilot-idle-delay 0.2)
@@ -493,28 +503,16 @@ full set of supported variables."
       (add-to-list 'copilot-disable-predicates
                    `(lambda () (eq major-mode ',mode))))
 
-    ;; Smart TAB: accept a Copilot suggestion if showing, else fall through
-    ;; to whatever TAB normally does (indent / company / yas).
-    (defun mjs/copilot-tab-or-indent ()
-      "Accept Copilot completion if visible, otherwise indent."
-      (interactive)
-      (or (and (bound-and-true-p copilot-mode)
-               (copilot-accept-completion))
-          (indent-for-tab-command)))
+    (add-to-list 'copilot-disable-predicates #'mjs/copilot-sensitive-file-p)
 
-    ;; In insert state: TAB accepts; M-n / M-p cycle suggestions; M-RET
-    ;; accepts a single line; C-g dismisses.
-    (with-eval-after-load 'evil
-      (evil-define-key 'insert 'global
-        (kbd "TAB")   #'mjs/copilot-tab-or-indent
-        (kbd "<tab>") #'mjs/copilot-tab-or-indent
-        (kbd "M-n")   #'spacemacs/github-copilot-next-completion
-        (kbd "M-p")   #'spacemacs/github-copilot-previous-completion
-        (kbd "M-RET") #'copilot-accept-completion-by-line
-        (kbd "M-w")   #'copilot-accept-completion-by-word
-        (kbd "C-g")   (lambda () (interactive)
-                        (copilot-clear-overlay)
-                        (keyboard-quit)))))
+    ;; Leave normal indentation, snippet, and Org keys alone without a suggestion.
+    (define-key copilot-completion-map (kbd "TAB") #'copilot-accept-completion)
+    (define-key copilot-completion-map (kbd "<tab>") #'copilot-accept-completion)
+    (define-key copilot-completion-map (kbd "M-n") #'copilot-next-completion)
+    (define-key copilot-completion-map (kbd "M-p") #'copilot-previous-completion)
+    (define-key copilot-completion-map (kbd "M-RET") #'copilot-accept-completion-by-line)
+    (define-key copilot-completion-map (kbd "M-w") #'copilot-accept-completion-by-word)
+    (define-key copilot-completion-map (kbd "C-g") #'copilot-clear-overlay))
 
   ;; Friendly leader bindings for Copilot under SPC $ (already declared by layer).
   (spacemacs/set-leader-keys

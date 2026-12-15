@@ -25,7 +25,7 @@ if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   (( $+commands[starship] )) && ZSH_THEME=""
   zstyle ':omz:update' mode disabled
   zstyle ':omz:plugins:ssh-agent' agent-forwarding yes
-  plugins=(1password docker gh git gitignore npm pip poetry python rsync rust ssh ssh-agent sudo)
+  plugins=(1password docker gh git gitignore npm python rsync rust ssh ssh-agent sudo)
   source "$ZSH/oh-my-zsh.sh"
 else
   autoload -Uz compinit

@@ -16,6 +16,9 @@ require("lualine").setup({
 				symbols = { error = ' ', warn = ' ', info = ' ', hint = ' ' },
 			},
 		},
-		lualine_x = { 'copilot', 'encoding', 'fileformat', 'filetype' },
+		lualine_x = {
+			function() return vim.b.python_environment or "" end,
+			'copilot', 'encoding', 'fileformat', 'filetype',
+		},
 	},
 })
