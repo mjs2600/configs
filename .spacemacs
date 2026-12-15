@@ -280,7 +280,8 @@ full set of supported variables."
 
 (defun dotspacemacs/user-env ()
   "Load environment variables from `~/.spacemacs.env'."
-  (spacemacs/load-spacemacs-env))
+  (spacemacs/load-spacemacs-env)
+  (mjs/gui-mise-path))
 
 (defun dotspacemacs/user-init ()
   "Pre-layer initialization. Set things that must exist before packages load."

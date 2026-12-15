@@ -5,6 +5,19 @@
 (cl-assert (memq #'mjs/python-setup python-mode-hook))
 (cl-assert (memq #'mjs/python-setup python-ts-mode-hook))
 
+;; A GUI launched with an old PATH should still see newly installed tools.
+(let ((shims (expand-file-name "~/.local/share/mise/shims"))
+      (exec-path (copy-sequence exec-path))
+      (process-environment (copy-sequence process-environment)))
+  (make-directory shims t)
+  (make-symbolic-link (executable-find "python3") (expand-file-name "ty" shims))
+  (cl-letf (((symbol-function 'display-graphic-p) (lambda () t))
+            ((symbol-function 'spacemacs/load-spacemacs-env) (lambda () (setenv "PATH" "/usr/bin"))))
+    (dotspacemacs/user-env)
+    (mjs/gui-mise-path)
+    (cl-assert (equal (executable-find "ty") (expand-file-name "ty" shims)))
+    (cl-assert (equal (getenv "PATH") (concat shims ":/usr/bin")))))
+
 (dolist (name '(".env" ".env.local" "credentials.json" "id_ed25519" "private.pem"))
   (let ((buffer-file-name name)) (cl-assert (mjs/copilot-sensitive-file-p))))
 

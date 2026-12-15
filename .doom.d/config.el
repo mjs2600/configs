@@ -37,6 +37,8 @@
 
 (load "~/.config/harper/emacs.el" nil 'nomessage)
 (load "~/.config/emacs-tools/python-tools.el" nil 'nomessage)
+(mjs/gui-mise-path)
+
 ;; The shared Ruff hook already sorts imports and formats Python on save.
 (dolist (mode '(python-mode python-ts-mode))
   (add-to-list '+format-on-save-disabled-modes mode))

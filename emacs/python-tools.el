@@ -1,5 +1,16 @@
 ;;; python-tools.el --- Python support shared by Spacemacs and Doom -*- lexical-binding: t; -*-
 
+(defun mjs/gui-mise-path ()
+  "Find newly installed tools even when the GUI cached an older shell PATH."
+  (let* ((data (or (getenv "XDG_DATA_HOME") "~/.local/share"))
+         (mise (or (getenv "MISE_DATA_DIR") (expand-file-name "mise" data)))
+         (shims (expand-file-name "shims" mise)))
+    (when (and (display-graphic-p) (file-directory-p shims))
+      ;; Emacs searches exec-path, while subprocesses search PATH.
+      (setq exec-path (cons shims (remove shims exec-path)))
+      (let ((dirs (split-string (getenv "PATH") path-separator t)))
+        (setenv "PATH" (mapconcat #'identity (cons shims (remove shims dirs)) path-separator))))))
+
 (defvar-local mjs/python-environment nil)
 (add-to-list 'minor-mode-alist '(mjs/python-environment mjs/python-environment))
 
