@@ -75,28 +75,49 @@ works over SSH. Continuum saves the tmux layout every 15 minutes.
 Launching `nvim` without arguments restores the project session. Opening a
 specific file takes precedence.
 
-## Python
+Neovim uses `Space F` and the same formatter on save. It follows the
+Spacemacs settings for Go (`goimports`), JavaScript, TypeScript, and JSON
+(Prettier), and Terraform (`terraform fmt`). It prefers a project’s local
+Prettier and falls back to the language server when a formatter is unavailable.
+
+## Python and Rust
+
+Fish and Zsh share these shortcuts. Append arguments as usual, for example
+`pt -k parser -x` to stop at the first failing test that matches `parser`.
+
+| Action | Python | Rust |
+| --- | --- | --- |
+| Run | `ur` runs `uv run` | `cr` runs `cargo run` |
+| Test | `pt` runs `pytest` through `uv` | `ct` runs `cargo test`, including documentation tests |
+| Check types | `pcheck` runs `ty check` | `ccheck` runs `cargo check --all-targets` |
+| Lint | `plint` runs `ruff check` | `clint` and `ccl` run `cargo clippy --all-targets` |
+| Format | `pfmt` runs `ruff format` | `cfmt` runs `cargo fmt --all` |
+
+Neovim and Emacs format on save and show the active environment or
+toolchain in the status line. In a repository with both languages, Neovim
+uses the current file to choose between `pytest` and Cargo Nextest.
+
+| Neovim keys | Action |
+| --- | --- |
+| `Space F` | Format the file or a selection when the formatter supports it. |
+| `F2`, `F4` | Rename a symbol or review code actions. |
+| `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or project suite. |
+| `Space t l`, `Space t s` | Repeat the last run or toggle the test summary. |
+| `Space a T` | Draft a question about a failure from the last run of the current suite. |
+
+### Python
 
 Use `uv sync` in a project to create its `.venv`. The shell and editors
 share the versions of `uv`, Ruff, and `ty` in the [mise lock file](mise.lock).
 When creating environments, `uv` prefers the Python on your path if it satisfies
-the project’s requirements. In Fish and Zsh, `ur` expands to `uv run` and
-`pt` runs `pytest` through `uv`. For example, `pt -k parser -x` stops at the
-first failing test that matches `parser`.
+the project’s requirements.
 
-Neovim and Emacs use the project’s `.venv` for `ty` and show it in the
-status line. Ruff lints Python, sorts imports, and formats on save.
-The save hooks leave other lint fixes for review. Spacemacs keeps its
-`pytest` commands and runs them through `uv`.
+Both editors use the project’s `.venv` for `ty`. Ruff lints Python and sorts
+imports when formatting a file. The save hooks leave other fixes for review.
+Spacemacs runs its `pytest` commands through `uv`. In Neovim, `Space t d`
+starts the nearest test with `pytest --pdb` to debug a failure.
 
-| Neovim keys | Action |
-| --- | --- |
-| `Space F` | Sort imports and format the file, or format a selection. |
-| `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or project with `pytest`. |
-| `Space t l`, `Space t s` | Repeat the last run or toggle the test summary. |
-| `Space t d` | Run the nearest test with `pytest --pdb` to debug a failure. |
-
-## Rust
+### Rust
 
 Use `just sync` to install the tools and `just mise-update` to refresh
 the stable channel. A project’s `rust-toolchain.toml` or `rust-toolchain`
@@ -108,13 +129,6 @@ Neovim and Emacs use `rust-analyzer` with Clippy diagnostics and run
 the standard library. For an older compiler, run
 `rustup component add rust-analyzer rust-src clippy rustfmt` in the pinned
 project to get matching tools.
-
-| Where | Shortcut | Action |
-| --- | --- | --- |
-| Fish and Zsh | `cr`, `ct` | Run the program or run `cargo test`, including documentation tests. |
-| Fish and Zsh | `ccl`, `cfmt` | Run Clippy on all targets or format the workspace. |
-| Neovim | `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or workspace with Cargo Nextest. |
-| Neovim | `Space t l`, `Space t s`, `Space a T` | Repeat a run, toggle the summary, or draft a question about a failed test. |
 
 ## Copilot
 

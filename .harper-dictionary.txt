@@ -2,6 +2,7 @@ Atuin
 Clippy
 Lazygit
 mise
+Neotest
 Nextest
 Spacemacs
 Zsh

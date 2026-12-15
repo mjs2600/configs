@@ -86,6 +86,24 @@ value = "uv run --with pytest python -m pytest"
 needs = "uv"
 abbr = true
 
+[[alias]]
+name = "pcheck"
+value = "ty check"
+needs = "ty"
+abbr = true
+
+[[alias]]
+name = "plint"
+value = "ruff check"
+needs = "ruff"
+abbr = true
+
+[[alias]]
+name = "pfmt"
+value = "ruff format"
+needs = "ruff"
+abbr = true
+
 # ── Rust ──
 [[alias]]
 name = "cr"
@@ -99,6 +117,19 @@ value = "cargo test"
 needs = "cargo"
 abbr = true
 
+[[alias]]
+name = "ccheck"
+value = "cargo check --all-targets"
+needs = "cargo"
+abbr = true
+
+[[alias]]
+name = "clint"
+value = "cargo clippy --all-targets"
+needs = "cargo"
+abbr = true
+
+# Keep the original Clippy shortcut.
 [[alias]]
 name = "ccl"
 value = "cargo clippy --all-targets"

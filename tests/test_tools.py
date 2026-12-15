@@ -105,8 +105,9 @@ class EditorTest(unittest.TestCase):
                 timeout=15,
             )
 
-    @unittest.skipUnless(shutil.which("nvim"), "Neovim unavailable")
-    def test_neovim_python_and_copilot(self):
+    def run_neovim(self, script: str) -> None:
+        if not shutil.which("nvim"):
+            self.skipTest("Neovim unavailable")
         with tempfile.TemporaryDirectory() as directory:
             subprocess.run(
                 [
@@ -118,7 +119,7 @@ class EditorTest(unittest.TestCase):
                     "NONE",
                     "-n",
                     "-l",
-                    ROOT / "tests/nvim.lua",
+                    ROOT / "tests" / script,
                     ROOT,
                 ],
                 cwd=directory,
@@ -126,6 +127,12 @@ class EditorTest(unittest.TestCase):
                 check=True,
                 timeout=15,
             )
+
+    def test_neovim_tools_and_copilot(self):
+        self.run_neovim("nvim.lua")
+
+    def test_neovim_mixed_language_tests(self):
+        self.run_neovim("neotest.lua")
 
 
 class RustTest(unittest.TestCase):
@@ -143,7 +150,7 @@ class RustTest(unittest.TestCase):
             (crate / "src/lib.rs").write_text(
                 "#[test]\nfn adds() {\n    assert_eq!(2 + 3, 5);\n}\n"
             )
-            # A rustup proxy can exist even when the server is missing.
+            # A Rust proxy can exist even when the server is missing.
             for command in (
                 ["rust-analyzer", "--version"],
                 ["cargo", "fmt", "--all", "--check"],

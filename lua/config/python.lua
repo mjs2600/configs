@@ -8,41 +8,31 @@ end
 
 function M.environment(root)
 	local path = root and vim.fs.find(".venv", { path = root, upward = true, type = "directory" })[1]
-	if path and vim.fn.executable(path .. "/bin/python") == 1 then
-		return path
+	if path and vim.fn.executable(path .. "/bin/python") == 1 then return path end
+
+	-- Allow named environments but ignore a different project's virtual environment.
+	local active = vim.fs.normalize(vim.env.VIRTUAL_ENV or "")
+	if active ~= "" and vim.fs.basename(active) ~= ".venv" and vim.fn.executable(active .. "/bin/python") == 1 then
+		return active
 	end
-	return vim.env.VIRTUAL_ENV
 end
 
 function M.setup()
-	-- A long-lived editor may have been launched from another project's .venv.
 	vim.lsp.config("ty", {
 		cmd = function(dispatchers, config)
 			return vim.lsp.rpc.start({ "ty", "server" }, dispatchers, {
 				cwd = config.root_dir,
-				env = { VIRTUAL_ENV = M.environment(config.root_dir) },
+				-- An omitted variable would inherit the editor's environment.
+				env = { VIRTUAL_ENV = M.environment(config.root_dir) or "" },
 			})
 		end,
 	})
 	vim.lsp.config("ruff", {
 		on_attach = function(client)
-			client.server_capabilities.hoverProvider = false -- ty owns Python hover.
+			client.server_capabilities.hoverProvider = false -- Only the type checker should answer hover requests.
 		end,
 	})
 	vim.lsp.enable({ "ty", "ruff" })
-
-	vim.api.nvim_create_autocmd({ "FileType", "BufEnter" }, {
-		callback = function(event)
-			if vim.bo[event.buf].filetype ~= "python" then return end
-			local directory = vim.fs.dirname(vim.api.nvim_buf_get_name(event.buf))
-			local venv = M.environment(directory)
-			local label = "mise"
-			if venv then
-				label = vim.fs.basename(vim.fs.dirname(venv)) .. "/" .. vim.fs.basename(venv)
-			end
-			vim.b[event.buf].python_environment = label
-		end,
-	})
 end
 
 return M

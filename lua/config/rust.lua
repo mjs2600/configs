@@ -1,11 +1,9 @@
 local M = {}
 
--- A long-lived editor may have inherited another project's RUSTUP_TOOLCHAIN.
+-- A long-lived editor may have inherited another project's toolchain.
 function M.environment(directory)
-	if not directory or vim.fn.executable("mise") == 0 then return {} end
-	local result = vim.system({ "mise", "current", "rust" }, { cwd = directory, text = true }):wait()
-	if result.code ~= 0 or vim.trim(result.stdout) == "" then return {} end
-	return { RUSTUP_TOOLCHAIN = vim.trim(result.stdout) }
+	local version = require("config.toolchain").current("rust", directory)
+	return { RUSTUP_TOOLCHAIN = version }
 end
 
 function M.setup()
