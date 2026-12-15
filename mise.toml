@@ -16,8 +16,9 @@ lua = "5.4"
 
 # Place the standalone server before rustup's proxy, including on minimal toolchains.
 rust-analyzer = "latest"
-rust = { version = "stable", components = ["clippy", "rustfmt", "rust-src"] }
+rust = { version = "stable", components = ["clippy", "rustfmt", "rust-src", "llvm-tools"] }
 cargo-nextest = "latest" # Neotest's Rust runner
+"github:taiki-e/cargo-llvm-cov" = "latest"
 
 # Shared Python tools for the shell, Emacs, and Neovim.
 ruff = "latest"

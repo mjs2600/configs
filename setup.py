@@ -14,7 +14,7 @@ from scripts import links
 
 ROOT = Path(__file__).resolve().parent
 LOCK_PLATFORMS = "macos-arm64,linux-x64,linux-arm64"
-LINUX_PACKAGES = ["git", "curl", "fish", "zsh", "unzip", "emacs"]
+LINUX_PACKAGES = ["git", "curl", "fish", "zsh", "unzip", "emacs", "gdb"]
 LINUX_INSTALLERS = {
     "apt-get": ["install", "-y", "build-essential"],
     "dnf": ["install", "-y", "gcc", "gcc-c++", "make"],
@@ -49,6 +49,7 @@ def doctor() -> bool:
         "rustc",
         "cargo",
         "cargo-clippy",
+        "cargo-llvm-cov",
         "cargo-nextest",
         "rustfmt",
         "rust-analyzer",

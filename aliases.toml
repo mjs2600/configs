@@ -87,6 +87,12 @@ needs = "uv"
 abbr = true
 
 [[alias]]
+name = "pcov"
+value = "uv run --with pytest-cov python -m pytest --cov --cov-report=term-missing"
+needs = "uv"
+abbr = true
+
+[[alias]]
 name = "pcheck"
 value = "ty check"
 needs = "ty"
@@ -115,6 +121,18 @@ abbr = true
 name = "ct"
 value = "cargo test"
 needs = "cargo"
+abbr = true
+
+[[alias]]
+name = "cnt"
+value = "cargo nextest run"
+needs = "cargo-nextest"
+abbr = true
+
+[[alias]]
+name = "ccov"
+value = "cargo llvm-cov nextest --workspace"
+needs = "cargo-llvm-cov"
 abbr = true
 
 [[alias]]

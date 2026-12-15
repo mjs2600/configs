@@ -48,7 +48,7 @@ Run `just` in this checkout to list the recipes.
 | `just tend` | Also upgrade the listed Homebrew Core packages and casks on macOS. Emacs+ upgrades stay manual. |
 | `just gen-aliases` | Regenerate both shell files after editing [`aliases.toml`](aliases.toml). |
 | `just prose` | Check this README with Harper. Pass paths to check other files. |
-| `just test` | Run offline tests with temporary home directories and check generated files. |
+| `just test` | Run `pytest` through `uv` and check generated aliases. Pass filters such as `just test -k mixed`. |
 | `just check` | Run the tests, Ruff’s lint and formatting checks, and `ty check`. |
 
 Review and commit [`mise.lock`](mise.lock) and [`lazy-lock.json`](lazy-lock.json)
@@ -88,7 +88,8 @@ Fish and Zsh share these shortcuts. Append arguments as usual, for example
 | Action | Python | Rust |
 | --- | --- | --- |
 | Run | `ur` runs `uv run` | `cr` runs `cargo run` |
-| Test | `pt` runs `pytest` through `uv` | `ct` runs `cargo test`, including documentation tests |
+| Test | `pt` runs `pytest` through `uv` | `cnt` runs Cargo Nextest. Use `ct` for `cargo test`, including documentation tests. |
+| Coverage | `pcov` runs `pytest-cov` and lists missed lines | `ccov` runs `cargo llvm-cov nextest --workspace` |
 | Check types | `pcheck` runs `ty check` | `ccheck` runs `cargo check --all-targets` |
 | Lint | `plint` runs `ruff check` | `clint` and `ccl` run `cargo clippy --all-targets` |
 | Format | `pfmt` runs `ruff format` | `cfmt` runs `cargo fmt --all` |
@@ -103,7 +104,19 @@ uses the current file to choose between `pytest` and Cargo Nextest.
 | `F2`, `F4` | Rename a symbol or review code actions. |
 | `Space t t`, `Space t f`, `Space t a` | Run the nearest test, file, or project suite. |
 | `Space t l`, `Space t s` | Repeat the last run or toggle the test summary. |
+| `Space t r` | Rerun only the failures from this suite’s last run, one at a time. |
+| `Space t o` | Toggle the test output panel. |
+| `Space t w` | Start or stop watching the current test file. Saving the file or a detected dependency reruns its tests. |
+| `Space t x` | Stop this suite’s running tests and queued retries, or stop coverage from the report window. |
+| `Space t c` | Run the suite with coverage. Search the report with `/` and hide it with `q`. |
+| `Space t d` | Debug the nearest test with Python’s `pdb` or the Rust debugger. |
 | `Space a T` | Draft a question about a failure from the last run of the current suite. |
+
+Start watch mode in a test file once the language server is ready.
+Stopping a run leaves the watcher active. Use `Space t w` again to turn it off.
+Coverage opens a separate terminal and leaves the last Neotest results intact.
+In Spacemacs, `Space m t t` and `Space m t a` run the current test and the
+suite in both languages.
 
 ### Python
 
@@ -115,7 +128,8 @@ the project’s requirements.
 Both editors use the project’s `.venv` for `ty`. Ruff lints Python and sorts
 imports when formatting a file. The save hooks leave other fixes for review.
 Spacemacs runs its `pytest` commands through `uv`. In Neovim, `Space t d`
-starts the nearest test with `pytest --pdb` to debug a failure.
+starts the nearest test with `pytest --pdb` to debug a failure. The first
+test or coverage run may need network access to populate the `uv` cache.
 
 ### Rust
 
@@ -126,9 +140,12 @@ to check which one Cargo will use.
 
 Neovim and Emacs use `rust-analyzer` with Clippy diagnostics and run
 `rustfmt` on save. The stable toolchain includes `rust-src` for navigating
-the standard library. For an older compiler, run
-`rustup component add rust-analyzer rust-src clippy rustfmt` in the pinned
-project to get matching tools.
+the standard library and `llvm-tools` for coverage. For a pinned compiler,
+run `rustup component add rust-analyzer rust-src clippy rustfmt llvm-tools`
+in the project to get matching tools.
+
+Nextest opens the selected test in `rust-lldb` when LLDB is available,
+otherwise it uses `rust-gdb`. Set a breakpoint and type `run` to start.
 
 ## Copilot
 

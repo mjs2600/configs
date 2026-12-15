@@ -32,9 +32,9 @@ gen-aliases:
 prose *files="README.md":
     harper-cli lint --user-dict-path .harper-dictionary.txt --format compact "$@"
 
-# Run offline checks with temporary home directories.
-test:
-    python3 -m unittest discover -s tests -v
+# Run the suite or pass pytest a test path, filter, or other options.
+test *args:
+    uv run --with pytest python -m pytest "$@"
     ./scripts/gen_aliases.py --check
 
 # Check the installer and tests with the same tools as the editors.

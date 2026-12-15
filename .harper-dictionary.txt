@@ -1,6 +1,7 @@
 Atuin
 Clippy
 Lazygit
+LLDB
 mise
 Neotest
 Nextest

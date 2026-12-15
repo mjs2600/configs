@@ -137,7 +137,15 @@ class EditorTest(unittest.TestCase):
 
 class RustTest(unittest.TestCase):
     def test_offline_crate(self):
-        for tool in ("cargo", "rustc", "rustfmt", "cargo-clippy", "cargo-nextest", "rust-analyzer"):
+        for tool in (
+            "cargo",
+            "rustc",
+            "rustfmt",
+            "cargo-clippy",
+            "cargo-nextest",
+            "cargo-llvm-cov",
+            "rust-analyzer",
+        ):
             if not shutil.which(tool):
                 self.skipTest(f"{tool} unavailable")
 
@@ -148,7 +156,8 @@ class RustTest(unittest.TestCase):
                 '[package]\nname = "smoke_test"\nversion = "0.1.0"\nedition = "2021"\n'
             )
             (crate / "src/lib.rs").write_text(
-                "#[test]\nfn adds() {\n    assert_eq!(2 + 3, 5);\n}\n"
+                "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n"
+                "#[test]\nfn adds() {\n    assert_eq!(add(2, 3), 5);\n}\n"
             )
             # A Rust proxy can exist even when the server is missing.
             for command in (
@@ -157,6 +166,7 @@ class RustTest(unittest.TestCase):
                 ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"],
                 ["cargo", "test"],
                 ["cargo", "nextest", "run"],
+                ["cargo", "llvm-cov", "nextest", "--workspace"],
             ):
                 with self.subTest(command=command):
                     result = subprocess.run(
@@ -175,6 +185,8 @@ class RustTest(unittest.TestCase):
                         timeout=60,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    if "llvm-cov" in command:
+                        self.assertIn("TOTAL", result.stdout)
 
 
 class ShellTest(unittest.TestCase):

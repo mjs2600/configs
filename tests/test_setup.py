@@ -155,6 +155,7 @@ class InstallTest(unittest.TestCase):
                 self.assertIn(manager, command)
                 self.assertIn(package, command)
                 self.assertIn("fish", command)
+                self.assertIn("gdb", command)
                 if manager != "apt-get":
                     self.assertNotIn("build-essential", command)
 

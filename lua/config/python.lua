@@ -17,6 +17,10 @@ function M.environment(root)
 	end
 end
 
+function M.pytest_runner(root)
+	return { "uv", "run", "--directory", root, "--with", "pytest", "python" }
+end
+
 function M.setup()
 	vim.lsp.config("ty", {
 		cmd = function(dispatchers, config)
