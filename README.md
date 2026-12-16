@@ -11,10 +11,12 @@ Start with Git and Python 3.11 or newer. On macOS, install [Homebrew](https://br
 in `/opt/homebrew`. On Linux, the installer uses `apt-get`, `dnf`, or `pacman`
 and runs the package manager through `sudo` when needed.
 
-Use a current version of mise for installation and updates. The configuration
-loads in mise 2025.10.20, but that version lacks `mise install --locked`.
-If you installed mise through APT, run
-`sudo apt update && sudo apt install --only-upgrade mise` before setup.
+The installer uses your existing mise if it supports locked installs. Ubuntu may
+ship an older version even after an APT upgrade. In that case, `just sync`
+installs a [verified release](scripts/mise.py) at `~/.local/bin/mise`.
+It leaves the system package and any existing local binary untouched.
+Restart your shell afterward so Fish or Zsh picks up the new version.
+On macOS, use `brew upgrade mise` if Homebrew's version is too old.
 
 ```sh
 git clone --recurse-submodules https://github.com/mjs2600/configs ~/configs

@@ -1,8 +1,10 @@
-# Homebrew may have already activated mise via vendor_conf.d.
-# Append to PATH directly so Homebrew cannot jump ahead of an active mise.
-fish_add_path --path --append $HOME/.local/bin $HOME/.cabal/bin $HOME/.ghcup/bin
+fish_add_path --path --append $HOME/.cabal/bin $HOME/.ghcup/bin
 if test (uname) = Darwin
-    fish_add_path --path --append /opt/homebrew/bin
+    # Homebrew may have activated mise already. Keep active tools first.
+    fish_add_path --path --append /opt/homebrew/bin $HOME/.local/bin
+else
+    # Match Zsh and setup when Ubuntu ships an older mise.
+    fish_add_path --path --move --prepend $HOME/.local/bin
 end
 if command -q mise; and not functions -q __mise_env_eval
     mise activate fish | source

@@ -16,7 +16,12 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Check startup with the older Linux mise parser
+      - name: Install Linux test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish zsh lua5.4 emacs-nox
+      - name: Check startup and local fallback with Ubuntu's older mise
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}
         env:
@@ -31,11 +36,16 @@ jobs:
           cp "$GITHUB_WORKSPACE/mise.toml" "$HOME/.config/mise/config.toml"
           cp "$GITHUB_WORKSPACE/mise.lock" "$HOME/.config/mise/mise.lock"
           ./mise config ls
-      - name: Install Linux test dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fish zsh lua5.4 emacs-nox
+          export PATH="$HOME:$PATH"
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 - <<'PY'
+          from scripts.mise import ensure_mise, supports_lockfile
+          assert not supports_lockfile(update=False)
+          ensure_mise(update=False)
+          assert supports_lockfile(update=True)
+          PY
+          "$HOME/.local/bin/mise" install --locked --dry-run rust
+          fish -N -c 'source "$GITHUB_WORKSPACE/config.fish"; test (command -s mise) = "$HOME/.local/bin/mise"'
+          zsh -f -c 'source "$GITHUB_WORKSPACE/.zshrc"; [[ "$(whence -p mise)" == "$HOME/.local/bin/mise" ]]'
       - name: Install macOS test dependencies
         if: runner.os == 'macOS'
         run: brew install fish lua

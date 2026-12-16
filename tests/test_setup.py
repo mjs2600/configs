@@ -1,5 +1,6 @@
 """Regression tests for the installer. No real package manager is invoked."""
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ from pathlib import Path
 from unittest.mock import call, patch
 
 import setup
-from scripts import plugins
+from scripts import mise, plugins
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -116,12 +117,59 @@ class LinksTest(unittest.TestCase):
         self.invoke("--sync", success=False)
         self.assertEqual(self.mise_calls(), ["mise install --locked"])
 
-    def test_old_mise_gets_upgrade_instructions_before_install(self):
+    def test_linux_sync_uses_local_mise_when_system_version_is_old(self):
         self.stub_installers()
-        (self.home / "mise").write_text("#!/bin/sh\necho 'install --dry-run'\n")
-        output = self.invoke("--sync", success=False)
-        self.assertIn("mise install --locked", output)
-        self.assertIn("apt install --only-upgrade mise", output)
+        system = self.home / "mise"
+        download = system.read_bytes()
+        system.write_text("#!/bin/sh\necho 'install --dry-run'\n")
+        local = self.home / ".local/bin/mise"
+
+        (self.home / "release").write_bytes(download)
+        curl = self.home / "curl"
+        curl.write_text('#!/bin/sh\ncat "$HOME/release"\n')
+        curl.chmod(0o755)
+        digest = hashlib.sha256(download).hexdigest()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, "platform", "linux"),
+            patch("platform.machine", return_value="x86_64"),
+            patch.dict(mise.CHECKSUMS, {"linux-x64": digest}),
+        ):
+            setup.sync_mise(update=False)
+            self.assertEqual(shutil.which("mise"), str(local))
+            # Start again with the system binary first and no download available.
+            os.environ["PATH"] = self.env["PATH"]
+            curl.write_text("#!/bin/sh\nexit 1\n")
+            setup.sync_mise(update=False)
+        self.assertEqual(self.mise_calls(), ["mise install --locked"] * 2)
+        self.assertEqual(local.read_bytes(), download)
+        self.assertIn("--dry-run", system.read_text())
+
+    def test_mise_download_fails_closed_on_checksum_mismatch(self):
+        target = self.home / ".local/bin/mise"
+        with (
+            patch.object(sys, "platform", "linux"),
+            patch("platform.machine", return_value="aarch64"),
+            patch("scripts.mise.subprocess.run") as curl,
+        ):
+            curl.side_effect = lambda cmd, stdout, check: stdout.write(b"bad")
+            with self.assertRaisesRegex(RuntimeError, "Checksum mismatch"):
+                mise.install_binary(target)
+            self.assertTrue(curl.call_args.args[0][-1].endswith("-linux-arm64"))
+        self.assertFalse(target.exists())
+
+    def test_linux_preserves_an_existing_incompatible_local_mise(self):
+        local = self.home / ".local/bin/mise"
+        local.parent.mkdir(parents=True)
+        local.write_text("#!/bin/sh\necho 'install --dry-run'\n")
+        local.chmod(0o755)
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, "platform", "linux"),
+            self.assertRaisesRegex(RuntimeError, "Upgrade or move"),
+        ):
+            mise.ensure_mise(update=False)
+        self.assertIn("--dry-run", local.read_text())
 
     def test_sync_restores_tools_and_runs_plugins_inside_mise(self):
         self.stub_installers()

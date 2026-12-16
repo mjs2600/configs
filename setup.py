@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts import links
+from scripts import links, mise
 
 ROOT = Path(__file__).resolve().parent
 LOCK_PLATFORMS = "macos-arm64,linux-x64,linux-arm64"
@@ -110,29 +110,8 @@ def update_brew() -> None:
             run("brew", "upgrade", kind, *packages)
 
 
-def check_mise_support(*, update: bool) -> None:
-    """Check the installed CLI before changing a lock or installing tools."""
-    commands = {"install": ["--locked"]}
-    if update:
-        commands["lock"] = ["--global", "--bump", "--platform"]
-    for command, flags in commands.items():
-        help_text = subprocess.check_output(["mise", command, "--help"], text=True)
-        for flag in flags:
-            if flag not in help_text:
-                raise RuntimeError(
-                    f"This mise lacks 'mise {command} {flag}'. Upgrade mise and retry. "
-                    "For an APT installation, run 'sudo apt update && sudo apt install --only-upgrade mise'."
-                )
-
-
 def sync_mise(*, update: bool) -> None:
-    if not shutil.which("mise"):
-        # Finish the download successfully before invoking the installer.
-        installer = subprocess.check_output(["curl", "-fsSL", "https://mise.run"])
-        subprocess.run(["sh"], input=installer, check=True)
-        if not shutil.which("mise"):
-            raise RuntimeError("mise was not found after installation.")
-    check_mise_support(update=update)
+    mise.ensure_mise(update=update)
     if update:
         run("mise", "lock", "--global", "--bump", "--platform", LOCK_PLATFORMS)
     run("mise", "install", "--locked")
@@ -169,7 +148,6 @@ def main() -> int:
         update_brew()
         return 0
 
-    os.environ["PATH"] += os.pathsep + str(Path.home() / ".local/bin")
     if args.update == "mise":
         sync_mise(update=True)
         return 0
