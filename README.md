@@ -58,6 +58,9 @@ through the `init.lua` symlink.
 
 ## Shortcuts
 
+See the [shortcut reference](SHORTCUTS.md) for Markdown, Obsidian, Neovim,
+Copilot, testing, and terminal commands.
+
 | Where | Keys | Action |
 | --- | --- | --- |
 | Fish and Zsh | `cfg`, `zi`, `y` | Edit a configuration file from anywhere, jump to a frequent directory, or browse files with Yazi. |
