@@ -11,6 +11,10 @@ Start with Git and Python 3.11 or newer. On macOS, install [Homebrew](https://br
 in `/opt/homebrew`. On Linux, the installer uses `apt-get`, `dnf`, or `pacman`
 and runs the package manager through `sudo` when needed.
 
+Linux setup installs Fish by default and leaves your login shell unchanged.
+`just doctor` requires Neovim and either Fish or Zsh. Emacs and
+`emacsclient` are optional.
+
 The installer uses your existing mise if it supports locked installs. Ubuntu may
 ship an older version even after an APT upgrade. In that case, `just sync`
 installs a [verified release](scripts/mise.py) at `~/.local/bin/mise`.
@@ -37,10 +41,11 @@ Emacs+ 30. If Homebrew requests trust, review the formula and use
 just for that version. The installer never changes trust settings.
 
 The installer sets up the locked tools, configures the editor and shell plugins,
-and installs Copilot's npm tools. It clones Spacemacs only when
-`~/.emacs.d` is absent and leaves existing Org files intact. Use
-`./setup.py --sync` to skip OS packages on a machine with the prerequisites
-already installed. Open a fresh shell after setup.
+and installs Copilot's npm tools. It skips Fish plugins when Fish is absent.
+If Emacs is installed, it clones Spacemacs only when `~/.emacs.d` is absent
+and leaves existing Org files intact. Use `./setup.py --sync` to skip OS
+packages on a machine with the prerequisites already installed, including
+a laptop that uses only Zsh. Open a fresh shell after setup.
 
 ## Everyday Commands
 

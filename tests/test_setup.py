@@ -208,6 +208,32 @@ class LinksTest(unittest.TestCase):
 
 
 class InstallTest(unittest.TestCase):
+    @patch("setup.links.reconcile", return_value=True)
+    @patch("builtins.print")
+    def test_doctor_accepts_either_shell_without_emacs(self, output, links):
+        for shells in ({"fish"}, {"zsh"}, {"fish", "zsh"}, set()):
+            absent = {"fish", "zsh", "emacs", "emacsclient"} - shells
+            with (
+                self.subTest(shells=shells),
+                patch(
+                    "setup.shutil.which",
+                    side_effect=lambda tool, missing=absent: None if tool in missing else tool,
+                ),
+            ):
+                self.assertEqual(setup.doctor(), bool(shells))
+                if not shells:
+                    output.assert_called_with("Missing from PATH:", "fish or zsh")
+
+    @patch("scripts.plugins.shutil.which", return_value=None)
+    @patch("scripts.plugins.subprocess.check_output")
+    @patch("scripts.plugins.run")
+    def test_zsh_only_skips_fish_and_emacs_plugins(self, run, download, which):
+        for update in (False, True):
+            plugins.fish(update)
+            plugins.emacs(update)
+        download.assert_not_called()
+        run.assert_not_called()
+
     def test_packages_match_distribution(self):
         for manager, package in (
             ("apt-get", "build-essential"),
@@ -225,6 +251,8 @@ class InstallTest(unittest.TestCase):
                 self.assertIn(manager, command)
                 self.assertIn(package, command)
                 self.assertIn("fish", command)
+                self.assertNotIn("zsh", command)
+                self.assertNotIn("emacs", command)
                 self.assertIn("gdb", command)
                 if manager != "apt-get":
                     self.assertNotIn("build-essential", command)

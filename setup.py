@@ -14,7 +14,7 @@ from scripts import links, mise
 
 ROOT = Path(__file__).resolve().parent
 LOCK_PLATFORMS = "macos-arm64,linux-x64,linux-arm64"
-LINUX_PACKAGES = ["git", "curl", "fish", "zsh", "unzip", "emacs", "gdb"]
+LINUX_PACKAGES = ["git", "curl", "fish", "unzip", "gdb"]
 LINUX_INSTALLERS = {
     "apt-get": ["install", "-y", "build-essential"],
     "dnf": ["install", "-y", "gcc", "gcc-c++", "make"],
@@ -29,15 +29,11 @@ def run(*args: str) -> None:
 
 def doctor() -> bool:
     # Avoid invoking executables through shims. Some install tools on demand.
-    tools = [
+    required = [
         "git",
         "mise",
         "just",
-        "fish",
-        "zsh",
         "nvim",
-        "emacs",
-        "emacsclient",
         "tmux",
         "deno",
         "npm",
@@ -68,16 +64,19 @@ def doctor() -> bool:
         "marksman",
     ]
     if sys.platform == "darwin":
-        tools.append("brew")
-    missing = []
-    for tool in tools:
-        path = shutil.which(tool)
+        required.append("brew")
+
+    shells = ["fish", "zsh"]
+    optional = ["emacs", "emacsclient"]
+    paths = {tool: shutil.which(tool) for tool in required + shells + optional}
+    for tool, path in paths.items():
         if path:
             print(f"{tool:12} {path}")
-        else:
-            missing.append(tool)
 
     # Keep failures together above the final error from just.
+    missing = [tool for tool in required if not paths[tool]]
+    if not any(paths[shell] for shell in shells):
+        missing.append("fish or zsh")
     links_ok = links.reconcile(check=True)
     if not links_ok:
         print("Check the paths above. Run ./setup.py --links to create missing links.")

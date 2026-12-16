@@ -128,7 +128,7 @@ This function should only modify configuration layer settings."
              python-test-runner 'pytest)
      (shell :variables
             shell-default-shell 'vterm
-            shell-default-term-shell (or (executable-find "zsh") shell-file-name)
+            shell-default-term-shell (or (getenv "SHELL") shell-file-name)
             shell-default-height 30
             shell-default-position 'bottom
             shell-enable-smart-eshell t)

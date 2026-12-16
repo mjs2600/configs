@@ -45,6 +45,9 @@ def tmux(update: bool) -> None:
 
 
 def fish(update: bool) -> None:
+    if not shutil.which("fish"):
+        print("Skipping Fish plugins (Fish unavailable).")
+        return
     fundle = Path.home() / ".config/fish/functions/fundle.fish"
     if not fundle.exists():
         fundle.parent.mkdir(parents=True, exist_ok=True)
