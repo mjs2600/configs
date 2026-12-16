@@ -28,8 +28,13 @@ tend: update brew-update
 gen-aliases:
     ./scripts/gen_aliases.py
 
-# Check prose and source comments with Harper.
-prose *files="README.md":
+# Check both guides by default, or pass files to check prose and source comments.
+prose *files:
+    #!/usr/bin/env bash
+    set -eu
+    if [[ $# -eq 0 ]]; then
+        set -- README.md SHORTCUTS.md
+    fi
     harper-cli lint --user-dict-path .harper-dictionary.txt --format compact "$@"
 
 # Run the suite or pass pytest a test path, filter, or other options.

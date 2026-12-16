@@ -299,6 +299,7 @@ full set of supported variables."
   (load "~/.config/harper/emacs.el" nil 'nomessage)
   (load "~/.config/emacs-tools/tool-path.el" nil 'nomessage)
   (load "~/.config/emacs-tools/python-tools.el" nil 'nomessage)
+  (load "~/.config/emacs-tools/shortcuts.el" nil 'nomessage)
 
   ;; Rustic loads Org during startup. Batch Emacs has no background color
   ;; for Org Modern's label borders, which can interrupt Rust mode setup.
@@ -436,7 +437,7 @@ full set of supported variables."
   (with-eval-after-load 'pdf-tools
     (pdf-loader-install))
 
-  ;; --- Custom global keybindings under SPC a (applications) ---------------
+  ;; --- Personal commands under SPC o --------------------------------------
   (spacemacs/declare-prefix "o" "user/own")
   (when (configuration-layer/layer-used-p 'mu4e)
     (spacemacs/set-leader-keys "om" #'mu4e))
@@ -542,6 +543,8 @@ full set of supported variables."
     "$x"  #'copilot-chat-custom-prompt-selection ;; custom prompt on region
     "$m"  #'mcp-hub                          ;; manage MCP servers
     "$k"  #'copilot-chat-kill-instance)
+
+  (mjs/install-shortcuts)
 
   ;; --- Treesitter (Emacs 29+) ---------------------------------------------
   (when (and (fboundp 'treesit-available-p) (treesit-available-p))

@@ -16,7 +16,8 @@ lua = "5.4"
 
 # Place the standalone server before rustup's proxy, including on minimal toolchains.
 rust-analyzer = "latest"
-rust = { version = "stable", components = ["clippy", "rustfmt", "rust-src", "llvm-tools"] }
+# Older mise releases accept component names as a comma-separated string.
+rust = { version = "stable", components = "clippy,llvm-tools,rust-src,rustfmt" }
 cargo-nextest = "latest" # Neotest's Rust runner
 "github:taiki-e/cargo-llvm-cov" = "latest"
 
@@ -50,10 +51,4 @@ terraform = "1.14.9"
 tflint = "0.64.0"
 kubectl = "1.36.1"
 nomad = "1.8.4"
-
-[tools.nomad-pack]
-version = "latest"
-checksum_url = "https://releases.hashicorp.com/nomad-pack/{{ version }}/nomad-pack_{{ version }}_SHA256SUMS"
-url = 'https://releases.hashicorp.com/nomad-pack/{{ version }}/nomad-pack_{{ version }}_{{ os(macos="darwin") }}_{{ arch(x64="amd64") }}.zip'
-version_expr = "fromJSON(body).versions | keys() | sortVersions()"
-version_list_url = "https://releases.hashicorp.com/nomad-pack/index.json"
+nomad-pack = "latest"

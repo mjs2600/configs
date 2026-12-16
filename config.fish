@@ -59,3 +59,11 @@ command -q zoxide; and zoxide init fish | source
 # Load after fzf so Ctrl-R searches Atuin in both shells.
 command -q atuin; and atuin init fish | source
 test -f $__fish_config_dir/aliases.fish; and source $__fish_config_dir/aliases.fish
+
+function cdproj --description 'Switch to a project'
+    set -l directory ($HOME/.tmux/project --pick)
+    or return
+    if test -n "$directory"
+        cd -- "$directory"
+    end
+end

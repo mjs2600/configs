@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -53,6 +54,16 @@ class ProjectTest(unittest.TestCase):
             zoxide.chmod(0o755)
             with patch.dict(os.environ, HOME=str(home), PATH=f"{home}:{os.environ['PATH']}"):
                 self.assertEqual(PICKER["projects"](home), [second, first, home / "configs"])
+                command = [sys.executable, ROOT / "scripts/tmux-project.py"]
+                paths = subprocess.check_output([*command, "--list"], text=True)
+                self.assertEqual(
+                    paths.splitlines(), list(map(str, [second, first, home / "configs"]))
+                )
+                picker = home / "fzf"
+                picker.write_text("#!/bin/sh\nsed -n '2p'\n")
+                picker.chmod(0o755)
+                choice = subprocess.check_output([*command, "--pick"], text=True)
+                self.assertEqual(choice.strip(), str(first))
 
 
 class EditorTest(unittest.TestCase):
@@ -134,6 +145,9 @@ class EditorTest(unittest.TestCase):
     def test_neovim_markdown_and_obsidian(self):
         self.run_neovim("markdown.lua")
 
+    def test_neovim_shortcuts(self):
+        self.run_neovim("shortcuts.lua")
+
     def test_neovim_mixed_language_tests(self):
         self.run_neovim("neotest.lua")
 
@@ -193,6 +207,18 @@ class RustTest(unittest.TestCase):
 
 
 class ShellTest(unittest.TestCase):
+    def test_documented_aliases(self):
+        names = [
+            entry["name"] for entry in tomllib.loads((ROOT / "aliases.toml").read_text())["alias"]
+        ]
+        self.assertEqual(len(names), len(set(names)), "Duplicate alias in aliases.toml")
+        table = (ROOT / "SHORTCUTS.md").read_text().split("| Fish and Zsh |", 1)[1]
+        for line in table.splitlines():
+            if line.startswith("| `"):
+                keys = line.split("|")[1].split("`")[1::2]
+                for key in keys:
+                    self.assertIn(key.split()[0], [*names, "Ctrl-r", "cdproj"])
+
     def test_syntax(self):
         for executable, flags, files in (
             ("fish", ["-Nn"], ["config.fish", "aliases.fish"]),

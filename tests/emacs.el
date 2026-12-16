@@ -5,6 +5,42 @@
 (cl-assert (memq #'mjs/python-setup python-mode-hook))
 (cl-assert (memq #'mjs/python-setup python-ts-mode-hook))
 
+;; Test the shared keys without starting an editor session or contacting Copilot.
+(defvar spacemacs-default-map)
+(let ((spacemacs-default-map (make-sparse-keymap))
+      (modes (make-hash-table)))
+  (define-key spacemacs-default-map (kbd "ae") #'ignore)
+  (cl-labels ((bind (map pairs)
+                (while pairs (define-key map (kbd (pop pairs)) (pop pairs)))))
+    (cl-letf (((symbol-function 'spacemacs/set-leader-keys)
+               (lambda (&rest pairs) (bind spacemacs-default-map pairs)))
+              ((symbol-function 'spacemacs/set-leader-keys-for-major-mode)
+               (lambda (mode &rest pairs)
+                 (bind (puthash mode (make-sparse-keymap) modes) pairs))))
+      (mjs/install-shortcuts)))
+  (cl-assert (eq (lookup-key spacemacs-default-map "ae") #'ignore))
+  (cl-assert (eq (lookup-key spacemacs-default-map "aR") #'copilot-chat-review))
+  (cl-assert (eq (lookup-key spacemacs-default-map "pp") #'mjs/switch-project))
+  (cl-assert (eq (lookup-key spacemacs-default-map "fk") #'mjs/shortcuts))
+  (cl-assert (eq (lookup-key (gethash 'markdown-mode modes) "ss") #'imenu))
+  (dolist (mode '(rustic-mode python-mode python-ts-mode))
+    (dolist (key '("tt" "ta" "tm" "tr"))
+      (cl-assert (symbolp (lookup-key (gethash mode modes) key)))
+      (cl-assert (lookup-key (gethash mode modes) key)))))
+
+(with-temp-buffer
+  (insert "PASS [ 0.123s] crate good\nFAIL [ 0.023s] (1/2) crate tests::broken\n"
+          "    FAIL [ 0.023s] crate tests::broken\n")
+  (cl-assert (equal (mjs/rust-failed-tests) '("tests::broken"))))
+
+(cl-letf (((symbol-function 'executable-find)
+           (lambda (tool) (member tool '("marksman" "harper-ls")))))
+  (dolist (mode '(text-mode org-mode markdown-mode gfm-mode markdown-ts-mode))
+    (let ((major-mode mode))
+      (cl-assert (equal (mjs/prose-clients)
+                        (if (memq mode '(text-mode org-mode))
+                            '(harper-ls) '(marksman harper-ls)))))))
+
 ;; A GUI launched with an old PATH should still see newly installed tools.
 (let ((shims (expand-file-name "~/.local/share/mise/shims"))
       (exec-path (copy-sequence exec-path))

@@ -11,6 +11,11 @@ Start with Git and Python 3.11 or newer. On macOS, install [Homebrew](https://br
 in `/opt/homebrew`. On Linux, the installer uses `apt-get`, `dnf`, or `pacman`
 and runs the package manager through `sudo` when needed.
 
+Use a current version of mise for installation and updates. The configuration
+loads in mise 2025.10.20, but that version lacks `mise install --locked`.
+If you installed mise through APT, run
+`sudo apt update && sudo apt install --only-upgrade mise` before setup.
+
 ```sh
 git clone --recurse-submodules https://github.com/mjs2600/configs ~/configs
 cd ~/configs
@@ -47,7 +52,7 @@ Run `just` in this checkout to list the recipes.
 | `just update` | Refresh the mise lock and update the tools and plugins. |
 | `just tend` | Also upgrade the listed Homebrew Core packages and casks on macOS. Emacs+ upgrades stay manual. |
 | `just gen-aliases` | Regenerate both shell files after editing [`aliases.toml`](aliases.toml). |
-| `just prose` | Check this README with Harper. Pass paths to check other files. |
+| `just prose` | Check this README and the shortcut reference with Harper. Pass paths to check other files. |
 | `just test` | Run `pytest` through `uv` and check generated aliases. Pass filters such as `just test -k mixed`. |
 | `just check` | Run the tests, Ruff’s lint and formatting checks, and `ty check`. |
 
@@ -58,8 +63,9 @@ through the `init.lua` symlink.
 
 ## Shortcuts
 
-See the [shortcut reference](SHORTCUTS.md) for Markdown, Obsidian, Neovim,
-Copilot, testing, and terminal commands.
+Open the [shortcut reference](SHORTCUTS.md) with `keys` in either shell or
+`Space f k` in Neovim and Spacemacs. Run `just check` here to catch duplicate
+Neovim mappings, outdated shortcuts and inconsistent shell aliases.
 
 | Where | Keys | Action |
 | --- | --- | --- |
@@ -68,11 +74,13 @@ Copilot, testing, and terminal commands.
 | Fish and Zsh | `e`, `et` | Open a graphical or terminal Emacs frame. Start the daemon if needed. |
 | tmux | `Ctrl-a Space` | Pick a Git repository or worktree in `~/Code`, or `~/configs`. Reuse its session. |
 | tmux | `Ctrl-a g`, `Ctrl-a Tab`, `Ctrl-a r` | Open Lazygit, switch to the last window, or reload the configuration. |
-| Neovim | `Space f p`, `Space g g` | Pick a project or open Lazygit. |
+| Neovim and Spacemacs | `Space p p`, `Space p f`, `Space p s` | Switch projects, find files, or search project text. |
 | Neovim | `Space q s`, `Space q S`, `Space q d` | Restore the current session, choose a session, or skip saving on exit. |
 
-Fish attaches to tmux in interactive terminals. The project picker ranks
-known directories with `zoxide`. The clipboard uses `pbcopy`, `wl-copy`
+Fish attaches to tmux in interactive terminals. Both editors, tmux and the
+`cdproj` shell command use the [same list](scripts/tmux-project.py) of
+repositories and worktrees under `~/Code`, plus `~/configs`. The list uses
+`fd` for discovery and `zoxide` for ranking. The clipboard uses `pbcopy`, `wl-copy`
 (Wayland), or `xclip` (X11) when available. The tmux paste buffer also
 works over SSH. Continuum saves the tmux layout every 15 minutes.
 Launching `nvim` without arguments restores the project session. Opening a
@@ -84,6 +92,13 @@ Spacemacs settings for Go (`goimports`), JavaScript, TypeScript, and JSON
 Prettier and falls back to the language server when a formatter is unavailable.
 
 ## Python and Rust
+
+The installer links [shared recipes](projects.just) to `~/Code/justfile`.
+Use [the same six commands](SHORTCUTS.md#project-commands) across projects.
+Each project’s own `justfile` takes precedence.
+The defaults use [the shell aliases](aliases.toml) and pass arguments
+directly to the tools. They stop at Git boundaries. At a mixed root, use
+`just test --python` or `just test --rust` to choose the suite.
 
 Fish and Zsh share these shortcuts. Append arguments as usual, for example
 `pt -k parser -x` to stop at the first failing test that matches `parser`.
@@ -118,8 +133,8 @@ uses the current file to choose between `pytest` and Cargo Nextest.
 Start watch mode in a test file once the language server is ready.
 Stopping a run leaves the watcher active. Use `Space t w` again to turn it off.
 Coverage opens a separate terminal and leaves the last Neotest results intact.
-In Spacemacs, `Space m t t` and `Space m t a` run the current test and the
-suite in both languages.
+Use `, t t`, `, t m`, `, t a`, and `, t r` in either editor for the nearest
+test, the current file or module, the suite, and failed tests.
 
 ### Python
 
@@ -152,7 +167,7 @@ otherwise it uses `rust-gdb`. Set a breakpoint and type `run` to start.
 
 ## Copilot
 
-In Neovim, use `Ctrl-X Ctrl-A` in insert mode to request only Copilot
+In Neovim, use `Alt-/` in insert mode to request only Copilot
 suggestions. `Space a b` toggles them for one buffer. In Spacemacs, Tab
 accepts a visible suggestion and otherwise keeps its usual behavior.
 Both editors skip automatic suggestions for common credential files,
@@ -185,8 +200,9 @@ as the editors.
 ### Markdown in Neovim
 
 In project documentation, Marksman completes links and checks their targets.
-Use `gd` to follow a link, `gr` to find references, and `Space s s` to jump
-to a heading. Long paragraphs wrap on screen without changing the file.
+In Neovim and Spacemacs, use `gd` to follow a link, `gr` to find references,
+and `, s s` to jump to a heading. Long paragraphs wrap on screen without
+changing the file. Both editors offer code actions with `F4`.
 
 Neovim treats [`~/Notes`](lua/plugins/notes.lua) and its subfolders as one
 Obsidian vault. Obsidian handles links and headings there, and Harper keeps

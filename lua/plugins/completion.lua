@@ -1,3 +1,7 @@
+local function copilot_only(cmp)
+	return cmp.show({ providers = { "copilot" } })
+end
+
 return {
 	{
 		-- Keep language-server matches competitive with asynchronous suggestions.
@@ -15,9 +19,8 @@ return {
 			keymap = {
 				preset = "super-tab",
 				["<C-y>"] = { "select_and_accept", "fallback" },
-				["<C-x><C-a>"] = {
-					function(cmp) return cmp.show({ providers = { "copilot" } }) end,
-				},
+				["<M-/>"] = { copilot_only },
+				["<C-x><C-a>"] = { copilot_only },
 			},
 			appearance = { nerd_font_variant = "mono" },
 			completion = {

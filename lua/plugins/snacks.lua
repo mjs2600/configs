@@ -2,6 +2,14 @@
 -- across <leader>f*, <leader>s*, <leader>g* and LSP navigation (gd, gr,
 -- gI, gy, gD). Those LSP keymaps intentionally replace the default
 -- vim.lsp.buf.* bindings that would otherwise live in lua/config/lsp.lua.
+local function project_files()
+	Snacks.picker.files({ cwd = vim.fs.root(0, ".git") or vim.fn.getcwd() })
+end
+
+local function project_search()
+	Snacks.picker.grep({ cwd = vim.fs.root(0, ".git") or vim.fn.getcwd() })
+end
+
 return {
 	"folke/snacks.nvim",
 	priority = 1000,
@@ -18,10 +26,14 @@ return {
 			enabled = true,
 			sources = {
 				projects = {
-					dev = { "~/Code" },
-					patterns = { ".git" },
-					max_depth = 4,
-					projects = { vim.fn.expand("~/configs") },
+					-- Match the project list and initial order in tmux and Spacemacs.
+					finder = "proc",
+					cmd = vim.fn.expand("~/.tmux/project"),
+					args = { "--list" },
+					transform = function(item)
+						item.file, item.dir = item.text, true
+					end,
+					matcher = { frecency = false },
 				},
 			},
 		},
@@ -44,6 +56,9 @@ return {
 		{ "<leader>ff",      function() Snacks.picker.files() end,                                   desc = "Find Files" },
 		{ "<leader>fg",      function() Snacks.picker.git_files() end,                               desc = "Find Git Files" },
 		{ "<leader>fp",      function() Snacks.picker.projects() end,                                desc = "Projects" },
+		{ "<leader>pp",      function() Snacks.picker.projects() end,                                desc = "Switch project" },
+		{ "<leader>pf",      project_files,                                                          desc = "Find project files" },
+		{ "<leader>ps",      project_search,                                                         desc = "Search project text" },
 		{ "<leader>fr",      function() Snacks.picker.recent() end,                                  desc = "Recent" },
 		-- Git
 		{ "<leader>gb",      function() Snacks.picker.git_branches() end,                            desc = "Git Branches" },

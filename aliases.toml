@@ -37,6 +37,11 @@ abbr = true
 
 # ── editors ──
 [[alias]]
+name = "keys"
+value = 'nvim "$HOME/configs/SHORTCUTS.md"'
+needs = "nvim"
+
+[[alias]]
 name = "cfg"
 value = 'just --justfile "$HOME/configs/justfile" edit'
 needs = "just"

@@ -33,7 +33,7 @@ class LinksTest(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
-        return result.stdout
+        return result.stdout + result.stderr
 
     def test_doctor_leaves_home_untouched(self):
         target = self.home / ".zshrc"
@@ -99,7 +99,11 @@ class LinksTest(unittest.TestCase):
         # Keep the tests offline even in a checkout without an initialized TPM.
         for name, code in (("git", 0), ("mise", mise_status)):
             binary = self.home / name
-            binary.write_text(f'#!/bin/sh\necho "{name} $*" >> "$HOME/calls"\nexit {code}\n')
+            binary.write_text(
+                "#!/bin/sh\n"
+                'if [ "$2" = "--help" ]; then echo "flags --locked --global --bump --platform"; exit 0; fi\n'
+                f'echo "{name} $*" >> "$HOME/calls"\nexit {code}\n'
+            )
             binary.chmod(0o755)
         self.env["PATH"] = f"{self.home}:{self.env['PATH']}"
 
@@ -111,6 +115,13 @@ class LinksTest(unittest.TestCase):
         self.stub_installers(mise_status=42)
         self.invoke("--sync", success=False)
         self.assertEqual(self.mise_calls(), ["mise install --locked"])
+
+    def test_old_mise_gets_upgrade_instructions_before_install(self):
+        self.stub_installers()
+        (self.home / "mise").write_text("#!/bin/sh\necho 'install --dry-run'\n")
+        output = self.invoke("--sync", success=False)
+        self.assertIn("mise install --locked", output)
+        self.assertIn("apt install --only-upgrade mise", output)
 
     def test_sync_restores_tools_and_runs_plugins_inside_mise(self):
         self.stub_installers()
@@ -201,6 +212,7 @@ class InstallTest(unittest.TestCase):
     def test_lock_covers_configured_tools_and_platforms(self):
         tools = tomllib.loads((ROOT / "mise.toml").read_text())["tools"]
         locked = tomllib.loads((ROOT / "mise.lock").read_text())["tools"]
+        self.assertEqual(tools["rust"]["components"], locked["rust"][0]["options"]["components"])
         self.assertEqual(set(tools), set(locked))
         for name, entries in locked.items():
             with self.subTest(tool=name):

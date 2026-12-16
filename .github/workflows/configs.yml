@@ -16,6 +16,21 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - name: Check startup with the older Linux mise parser
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        env:
+          MISE_OFFLINE: "1"
+        run: |
+          export HOME="$RUNNER_TEMP/legacy-home"
+          mkdir -p "$HOME/.config/mise"
+          cd "$HOME"
+          curl -fsSL --retry 3 -o mise https://github.com/jdx/mise/releases/download/v2025.10.20/mise-v2025.10.20-linux-x64
+          echo "465d0880e312322434cf948d782ce342d377153e4dab3bd7489c644a1d07de2b  mise" | sha256sum -c -
+          chmod +x mise
+          cp "$GITHUB_WORKSPACE/mise.toml" "$HOME/.config/mise/config.toml"
+          cp "$GITHUB_WORKSPACE/mise.lock" "$HOME/.config/mise/mise.lock"
+          ./mise config ls
       - name: Install Linux test dependencies
         if: runner.os == 'Linux'
         run: |

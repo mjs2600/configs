@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Select a Git project under ~/Code and switch to its tmux session."""
+"""Share a ranked list of Git projects with tmux, editors and shells."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import re
+import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 
@@ -37,6 +38,8 @@ def projects(home: Path) -> list[Path]:
         found.add(home / "configs")
 
     # Rank known projects first, keeping newly cloned repos discoverable.
+    if not shutil.which("zoxide"):
+        return sorted(found)
     recent = subprocess.run(
         ["zoxide", "query", "--list"], check=False, capture_output=True, text=True
     )
@@ -52,8 +55,18 @@ def session_name(relative: str) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("client", nargs="?", help="tmux client")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--list", action="store_true", help="Print absolute project paths")
+    modes.add_argument("--pick", action="store_true", help="Print the selected path")
+    args = parser.parse_args()
     home = Path.home()
     choices = {str(path.relative_to(home)): path for path in projects(home)}
+    if args.list:
+        for path in choices.values():
+            print(path)
+        return
     if not choices:
         raise SystemExit("No projects found under ~/Code.")
     result = subprocess.run(
@@ -67,6 +80,9 @@ def main() -> None:
         return
     result.check_returncode()
     selected = result.stdout.rstrip("\n")
+    if args.pick:
+        print(choices[selected])
+        return
     name = session_name(selected)
     target = f"={name}"
     exists = subprocess.run(
@@ -77,8 +93,8 @@ def main() -> None:
             ["tmux", "new-session", "-d", "-s", name, "-c", choices[selected]], check=True
         )
 
-    args = ["-c", sys.argv[1]] if len(sys.argv) > 1 else []
-    subprocess.run(["tmux", "switch-client", *args, "-t", target], check=True)
+    client = ["-c", args.client] if args.client else []
+    subprocess.run(["tmux", "switch-client", *client, "-t", target], check=True)
 
 
 if __name__ == "__main__":

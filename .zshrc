@@ -44,3 +44,11 @@ fi
 # Atuin owns Ctrl-R. Keep fzf's file and directory shortcuts.
 (( $+commands[atuin] )) && eval "$(atuin init zsh)"
 [[ -r "$HOME/aliases.sh" ]] && source "$HOME/aliases.sh"
+
+function cdproj() {
+  local directory
+  directory=$("$HOME/.tmux/project" --pick) || return
+  if [[ -n "$directory" ]]; then
+    builtin cd -- "$directory"
+  fi
+}
