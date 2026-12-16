@@ -26,8 +26,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           MISE_OFFLINE: "1"
+          MISE_AUTO_INSTALL: "0"
         run: |
           export HOME="$RUNNER_TEMP/legacy-home"
+          export XDG_CONFIG_HOME="$HOME/.config"
           python3 "$GITHUB_WORKSPACE/setup.py" --links
           cd "$HOME"
           curl -fsSL --retry 3 -o mise https://github.com/jdx/mise/releases/download/v2025.10.20/mise-v2025.10.20-linux-x64
@@ -47,13 +49,8 @@ jobs:
           export XDG_DATA_DIRS="$HOME/vendor"
           mkdir -p "$XDG_DATA_DIRS/fish/vendor_conf.d"
           echo 'mise activate fish | source' > "$XDG_DATA_DIRS/fish/vendor_conf.d/mise-activate.fish"
-          cat > check-mise.fish <<'FISH'
-            test (command -s mise) = "$HOME/.local/bin/mise"; or exit 1
-            test (mise --version) = (command mise --version); or exit 1
-            mise current ty; and mise current cargo-nextest
-          FISH
-          fish check-mise.fish
-          fish -N -c 'command mise activate fish | source; exec fish check-mise.fish'
+          fish "$GITHUB_WORKSPACE/tests/mise.fish"
+          fish -N -c 'command mise activate fish | source; exec fish "$GITHUB_WORKSPACE/tests/mise.fish"'
           zsh -f -c 'source "$GITHUB_WORKSPACE/.zshrc"; [[ "$(whence -p mise)" == "$HOME/.local/bin/mise" ]]'
       - name: Install macOS test dependencies
         if: runner.os == 'macOS'
