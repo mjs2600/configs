@@ -22,6 +22,12 @@ It leaves the system package and any existing local binary untouched.
 Restart your shell afterward so Fish or Zsh picks up the new version.
 On macOS, use `brew upgrade mise` if Homebrew's version is too old.
 
+Fish loads [the local mise hook](mise-activate.fish) before `config.fish`
+so the shell and its subprocesses use the same binary. If Fish reports
+that `ty` or `cargo-nextest` is missing from the registry, run
+`./setup.py --links` in `~/configs`, then `exec fish`.
+Compare `mise --version` with `command mise --version` to verify the switch.
+
 ```sh
 git clone --recurse-submodules https://github.com/mjs2600/configs ~/configs
 cd ~/configs

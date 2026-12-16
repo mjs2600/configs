@@ -1,14 +1,4 @@
 fish_add_path --path --append $HOME/.cabal/bin $HOME/.ghcup/bin
-if test (uname) = Darwin
-    # Homebrew may have activated mise already. Keep active tools first.
-    fish_add_path --path --append /opt/homebrew/bin $HOME/.local/bin
-else
-    # Match Zsh and setup when Ubuntu ships an older mise.
-    fish_add_path --path --move --prepend $HOME/.local/bin
-end
-if command -q mise; and not functions -q __mise_env_eval
-    mise activate fish | source
-end
 set -gx EDITOR nvim
 set -gx VISUAL $EDITOR
 set -q GHCUP_INSTALL_BASE_PREFIX; or set -gx GHCUP_INSTALL_BASE_PREFIX $HOME

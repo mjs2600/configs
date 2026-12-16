@@ -221,7 +221,7 @@ class ShellTest(unittest.TestCase):
 
     def test_syntax(self):
         for executable, flags, files in (
-            ("fish", ["-Nn"], ["config.fish", "aliases.fish"]),
+            ("fish", ["-Nn"], ["mise-activate.fish", "config.fish", "aliases.fish"]),
             ("zsh", ["-fn"], [".zshrc", "aliases.sh"]),
             ("luac", ["-p"], [ROOT / "init.lua", *(ROOT / "lua").rglob("*.lua")]),
         ):

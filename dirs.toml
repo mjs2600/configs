@@ -8,6 +8,7 @@
   "aliases.sh",
 ]
 "~/.config/fish/" = ["config.fish", "aliases.fish"]
+"~/.config/fish/conf.d/" = ["mise-activate.fish"]
 "~/.config/atuin/" = [{ src = "atuin.toml", dst = "config.toml" }]
 "~/.config/harper/" = [{ src = "emacs/harper.el", dst = "emacs.el" }]
 "~/.config/emacs-tools/" = ["emacs/tool-path.el", "emacs/python-tools.el", "emacs/shortcuts.el"]
