@@ -312,6 +312,29 @@ url = "https://www.lua.org/ftp/lua-5.4.8.tar.gz"
 checksum = "sha256:4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae"
 url = "https://www.lua.org/ftp/lua-5.4.8.tar.gz"
 
+[[tools.marksman]]
+version = "2026-02-08"
+backend = "aqua:artempyanykh/marksman"
+specifiers = ["latest"]
+
+[tools.marksman."platforms.linux-arm64"]
+checksum = "sha256:db8e124527f7f8048e3e6c91821b9c52ef173d92c01e47d221bf1337afd962fb"
+checksum_source = "mise-versions"
+url = "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-arm64"
+url_api = "https://api.github.com/repos/artempyanykh/marksman/releases/assets/352747912"
+
+[tools.marksman."platforms.linux-x64"]
+checksum = "sha256:be5098e8213219269c47fc0d916a66fa31ce0602ec967475c722260aabf26087"
+checksum_source = "mise-versions"
+url = "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-x64"
+url_api = "https://api.github.com/repos/artempyanykh/marksman/releases/assets/352747902"
+
+[tools.marksman."platforms.macos-arm64"]
+checksum = "sha256:6a801c17b5ac0dba69787c5282b3b3bd416e66c96253fae098d311c6bbd1833b"
+checksum_source = "mise-versions"
+url = "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-macos"
+url_api = "https://api.github.com/repos/artempyanykh/marksman/releases/assets/352747961"
+
 [[tools.neovim]]
 version = "0.12.2"
 backend = "vfox:jdx/vfox-neovim"

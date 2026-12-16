@@ -65,6 +65,7 @@ def doctor() -> bool:
         "yazi",
         "harper-ls",
         "harper-cli",
+        "marksman",
     ]
     if sys.platform == "darwin":
         tools.append("brew")

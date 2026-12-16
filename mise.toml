@@ -36,6 +36,7 @@ harper-ls = "3"
 jq = "1"
 just = "1"
 lazygit = "latest"
+marksman = "latest" # Markdown links and headings in Neovim
 neovim = "0.12"   # nvim minor versions are effectively majors
 ripgrep = "15"
 sd = "1"

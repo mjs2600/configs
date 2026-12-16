@@ -179,6 +179,25 @@ review fixes. For a terminal check, run `harper-cli lint FILE`. The
 `just prose` recipe uses the same [project dictionary](.harper-dictionary.txt)
 as the editors.
 
+### Markdown in Neovim
+
+In project documentation, Marksman completes links and checks their targets.
+Use `gd` to follow a link, `gr` to find references, and `Space s s` to jump
+to a heading. Long paragraphs wrap on screen without changing the file.
+
+Neovim treats [`~/Notes`](lua/plugins/notes.lua) and its subfolders as one
+Obsidian vault. Obsidian handles links and headings there, and Harper keeps
+checking prose. Neovim leaves note metadata and phone sync alone. If the
+folder is missing, Neovim skips Obsidian.
+
+| Neovim keys or command | Action |
+| --- | --- |
+| `Space f o`, `Space s o` | Find a note by name or search its contents from anywhere. |
+| `:Obsidian new Reading list` | Create a note with a filename based on the title. |
+| `[[`, `#` | Complete note links or tags while typing in a note. |
+| `Enter` | Follow a link or toggle a checkbox in a note. |
+| `:Obsidian backlinks` | Find notes that link to the current note. |
+
 ## Emacs on macOS
 
 The [macOS launch agent](launchd/com.user.emacs.daemon.plist) is optional.

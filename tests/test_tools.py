@@ -131,6 +131,9 @@ class EditorTest(unittest.TestCase):
     def test_neovim_tools_and_copilot(self):
         self.run_neovim("nvim.lua")
 
+    def test_neovim_markdown_and_obsidian(self):
+        self.run_neovim("markdown.lua")
+
     def test_neovim_mixed_language_tests(self):
         self.run_neovim("neotest.lua")
 

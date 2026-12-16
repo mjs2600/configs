@@ -1,14 +1,25 @@
+local vault = require("config.markdown").vault
+
 return {
 	{
-		"epwalsh/obsidian.nvim",
-		version = "*",
-		ft = "markdown",
-		dependencies = { "nvim-lua/plenary.nvim" },
+		"obsidian-nvim/obsidian.nvim",
+		version = "^3.16.10",
+		cond = vim.fn.isdirectory(vault) == 1,
+		event = {
+			{ event = { "BufReadPre", "BufNewFile" }, pattern = vault .. "/**.{md,markdown}" },
+		},
+		cmd = "Obsidian",
+		keys = {
+			{ "<leader>fo", "<cmd>Obsidian quick_switch<cr>", desc = "Find Obsidian notes" },
+			{ "<leader>so", "<cmd>Obsidian search<cr>", desc = "Search Obsidian notes" },
+		},
 		opts = {
-			workspaces = {
-				{ name = "personal", path = "~/notes/personal" },
-				{ name = "work",     path = "~/notes/work" },
-			},
+			legacy_commands = false,
+			workspaces = { { name = "Notes", path = vault } },
+			picker = { name = "snacks.picker" },
+			note_id_func = function(title, dir) return require("obsidian.builtin").title_id(title, dir) end,
+			-- Preserve the metadata written by Obsidian on other devices.
+			frontmatter = { enabled = false },
 		},
 	},
 	{

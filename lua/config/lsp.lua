@@ -35,6 +35,8 @@ if harper ~= "" then
 	local language_ids = { sh = "shellscript", cs = "csharp" }
 	vim.lsp.config("harper_ls", {
 		cmd = { harper, "--stdio" },
+		-- Harper expects a JSON object even when using its default rules.
+		settings = { ["harper-ls"] = vim.empty_dict() },
 		filetypes = filetypes,
 		get_language_id = function(_, filetype)
 			return language_ids[filetype] or filetype
@@ -44,6 +46,7 @@ if harper ~= "" then
 end
 
 -- Keep tools from mise ahead of any old Mason installations on PATH.
+require("config.markdown").setup()
 require("config.python").setup()
 require("config.rust").setup()
 require("mason").setup({ PATH = "append" })
