@@ -29,7 +29,6 @@ def run(*args: str) -> None:
 
 def doctor() -> bool:
     # Avoid invoking executables through shims. Some install tools on demand.
-    ok = links.reconcile(check=True)
     tools = [
         "git",
         "mise",
@@ -40,6 +39,7 @@ def doctor() -> bool:
         "emacs",
         "emacsclient",
         "tmux",
+        "deno",
         "npm",
         "python3",
         "ruff",
@@ -69,12 +69,21 @@ def doctor() -> bool:
     ]
     if sys.platform == "darwin":
         tools.append("brew")
+    missing = []
     for tool in tools:
         path = shutil.which(tool)
-        print(f"{tool:12} {path or 'missing'}")
-        if not path:
-            ok = False
-    return ok
+        if path:
+            print(f"{tool:12} {path}")
+        else:
+            missing.append(tool)
+
+    # Keep failures together above the final error from just.
+    links_ok = links.reconcile(check=True)
+    if not links_ok:
+        print("Check the paths above. Run ./setup.py --links to create missing links.")
+    if missing:
+        print("Missing from PATH:", ", ".join(missing))
+    return links_ok and not missing
 
 
 def install_packages() -> None:

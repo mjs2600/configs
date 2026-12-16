@@ -42,8 +42,19 @@ class LinksTest(unittest.TestCase):
         output = self.invoke("--check", success=False)
         self.assertIn("Conflict", output)
         self.assertIn("Missing link", output)
+        self.assertIn("./setup.py --links", output)
         self.assertEqual(list(self.home.iterdir()), [target])
         self.assertEqual(target.read_text(), "local settings")
+
+    def test_doctor_groups_missing_commands_at_the_end(self):
+        self.invoke("--links")
+        self.env["PATH"] = str(self.home)
+        output = self.invoke("--check", success=False)
+        self.assertIn("All links are correct.", output)
+        summary = output.splitlines()[-1]
+        self.assertTrue(summary.startswith("Missing from PATH:"))
+        self.assertIn("deno", summary)
+        self.assertIn("marksman", summary)
 
     def test_preserves_files_directories_and_dangling_links(self):
         directory = self.home / ".config/nvim/lua"

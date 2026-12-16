@@ -10,6 +10,7 @@ UV_PYTHON_PREFERENCE = "system"
 
 [tools]
 # Languages
+deno = "latest"
 node = "22"
 python = "3.12.15"
 lua = "5.4"

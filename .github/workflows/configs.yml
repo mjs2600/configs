@@ -53,9 +53,10 @@ jobs:
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
           install_args: >-
-            python uv ruff ty rust-analyzer rust cargo-nextest
+            deno python uv ruff ty rust-analyzer rust cargo-nextest
             github:taiki-e/cargo-llvm-cov just neovim harper-cli fd
       - name: Check configs, Python, Rust, and prose
         run: |
+          deno --version
           just check
           just prose
